@@ -1,0 +1,52 @@
+# Rainy Day Games
+
+Small games that run in the browser. No backend; progress stays in `localStorage`.
+
+## Commands
+
+- `npm install`
+- `npm run dev`: http://localhost:5280
+- `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`
+- `npm run preview`: serves the build on port 5281
+- `BASE_PATH=/folder npm run build`: for hosting below a folder
+
+## Layout
+
+- `src/App.tsx`: entry page. The part of the address after `#` picks the game.
+- `src/games/<game>/`: one folder per game, loaded only when opened.
+
+## Lanternhold
+
+Runs through four wilds and a base to build. Address: `#/lanternhold`.
+
+- `rules/`: all game rules in plain TypeScript. No DOM, no Three.js, seeded random numbers.
+  - `buildings.ts`, `units.ts`, `items.ts`: numbers to balance.
+  - `economy.ts`: caps, builders, upgrades, passing time.
+  - `items.ts` also picks the five blades and three bows that go into a fight (`carried`): the player's own choice (`along` on the item), then the best, and what is missing is lent.
+  - `army.ts`: training, drills, Runeforge (random pieces, power).
+  - `tiers.ts`: the five materials of gear (Bogiron, Kilnbronze, Rimesteel, Duskglass, Lanternsteel) and which level drops which ore.
+  - `workbench.ts`: recipes, prices, raising a piece to the next material, melting ore down into the next one.
+  - `battle.ts`: the one simulation behind the wilds, raids and defences. Also brews (`DRAUGHTS`), spells (`SPELLS`), the special ability (the worn relic, or a flare without one), target lock and auto attack. `HERO_TAKES` is the share of a blow that reaches the hero.
+  - `puzzle.ts`: the lantern riddles that keep the way out of a maze shut (clues, chains, the hint for whoever is stuck, solver for the bots).
+  - `dungeon.ts`, `raid.ts`: maps (two mazes in each of the wilds; the code still calls a run a dungeon), enemy bases, raiding parties.
+  - `campaign.ts`: what a battle or an absence does to the save.
+  - `save.ts`: versions, migration, damaged saves.
+- `view/`: Three.js. Reads the rules, never changes them. Models, textures and sounds are generated in code: `voxels.ts` has the shapes, `pieces.ts` the parts that models share, `plants.ts` what grows, `figures.ts` everybody who walks (`GARB` is what foes wear in each of the wilds), `wilds.ts` what makes the forest, the canyon, the snowfields and the swamp different (their light and ground is in `scenery.ts`), `paint.ts` draws the icons from the same models. Equal buildings share one model; shadows are redrawn every second frame, and a fight that cannot keep up lowers its resolution.
+- `ui/`: React HUD and menus.
+- `game.ts`: joins them; owns the frame loop and the save.
+- `input.ts`: keys, mouse, and the stick and buttons of a touch screen (`ui/Touch.tsx`), where aiming is automatic (`autoAim`), as it is for J and K on a keyboard. Keys: 1 to 5 blades, R and T bow, Z X C V B brews, E F G spells, Q special, H rally, Shift and 1 to 6 troops.
+- `tests/`: `bots.ts` plays battles without a screen, `ui.test.tsx` clicks through the HUD and `play.test.tsx` plays the whole loop with keys and mouse, both without WebGL.
+
+The window opened last owns the save; others step back. `savedAt` is the moment up to which the hold has been moved forward, so only the clock may change it, never the act of saving.
+
+During a fight the storage holds the hold as if the player had just fled (`toKeep` in `game.ts`), so a page the browser drops loses no loot. A defence is not decided this way: the raiders are still due. `cut` keeps the result until it has been shown.
+
+The save lives in the browser. The pause menu writes it to a file and reads it back. A hold that gets replaced is kept under a second key, and the same menu brings it back. Sound and picture settings stay with the device.
+
+### Changing the save
+
+1. Raise `SAVE_VERSION` in `rules/state.ts`.
+2. Add the step from the old version to `MIGRATIONS` in `rules/save.ts`.
+3. Cover it in `tests/save.test.ts`.
+
+A new field with a default inside `settings`, `stats` and the other nested records needs no new version.
