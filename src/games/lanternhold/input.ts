@@ -77,6 +77,8 @@ export class Input {
   }
   keyUp(code: string) {
     this.keys.delete(code)
+    // A Mac does not report keys that are let go while Cmd is down, and the hero would walk on alone.
+    if (code.startsWith('Meta')) this.keys.clear()
   }
   clear() {
     this.keys.clear()

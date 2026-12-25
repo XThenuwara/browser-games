@@ -52,7 +52,7 @@ export function App() {
   if (hash === '#/lanternhold') {
     return (
       <Loaded>
-        <Suspense fallback={<p className="grid h-full place-items-center bg-[#14111a] text-[#e8dcc4]">Lighting the lanterns...</p>}>
+        <Suspense fallback={<output className="grid h-full place-items-center bg-[#14111a] text-[#e8dcc4]">Lighting the lanterns...</output>}>
           <Lanternhold />
         </Suspense>
       </Loaded>

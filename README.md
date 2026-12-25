@@ -35,7 +35,7 @@ Runs through four wilds and a base to build. Address: `#/lanternhold`.
 - `ui/`: React HUD and menus.
 - `game.ts`: joins them; owns the frame loop and the save.
 - `input.ts`: keys, mouse, and the stick and buttons of a touch screen (`ui/Touch.tsx`), where aiming is automatic (`autoAim`), as it is for J and K on a keyboard. Keys: 1 to 5 blades, R and T bow, Z X C V B brews, E F G spells, Q special, H rally, Shift and 1 to 6 troops.
-- `tests/`: `bots.ts` plays battles without a screen, `ui.test.tsx` clicks through the HUD and `play.test.tsx` plays the whole loop with keys and mouse, both without WebGL.
+- `tests/`: `bots.ts` plays battles without a screen, `ui.test.tsx` clicks through the HUD and `play.test.tsx` plays the whole loop with keys and mouse, both without WebGL. `random.test.tsx` presses whatever can be pressed and checks the hold after every step; more of it: `VITE_SEEDS=1,2,3 VITE_STEPS=400 npx vitest run --silent=false random`.
 
 The window opened last owns the save; others step back. `savedAt` is the moment up to which the hold has been moved forward, so only the clock may change it, never the act of saving.
 

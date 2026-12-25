@@ -1,18 +1,31 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
-import { WARNING } from '../rules/campaign'
-import { attacksEnabled, capacity, missing, RESOURCES } from '../rules/economy'
+import { raidersNear } from '../rules/campaign'
+import { capacity, missing, RESOURCES } from '../rules/economy'
 import { gearTier, isOre, ORES } from '../rules/tiers'
-import type { Cost, Result, SaveState } from '../rules/types'
+import type { Cost, Outcome, Result, SaveState } from '../rules/types'
 import { useGame } from './context'
 import { SignIcon, type Sign } from './icons'
 
 export const num = (n: number) => Math.floor(n).toLocaleString('en')
 
+/** The result of a defence is what is left over, which alone looks like a hold that was never paid. */
+export function paidAndLost(o: Pick<Outcome, 'stone' | 'ember' | 'reward'>): string | null {
+  if (!o.reward) return null
+  const { stone, ember } = o.reward
+  const lost = { stone: stone - o.stone, ember: ember - o.ember }
+  if (lost.stone + lost.ember <= 0) return null
+  // A full vault takes no pay, and raiders may only have reached one of the two.
+  const list = (r: { stone: number; ember: number }) => (['stone', 'ember'] as const).filter((k) => r[k] > 0).map((k) => `${num(r[k])} ${k}`).join(' and ')
+  const earned = list(o.reward)
+  return `${earned && `You earned ${earned} for holding out. `}The raiders carried off ${list(lost)}.`
+}
+
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds))
   if (s < 60) return `${s}s`
   if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60 ? `${s % 60}s` : ''}`.trim()
-  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60) ? `${Math.floor((s % 3600) / 60)}m` : ''}`.trim()
+  if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60) ? `${Math.floor((s % 3600) / 60)}m` : ''}`.trim()
+  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600) ? `${Math.floor((s % 86400) / 3600)}h` : ''}`.trim()
 }
 
 export function Button({ main, danger, className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { main?: boolean; danger?: boolean }) {
@@ -132,6 +145,13 @@ export function Twice({ children, ask, onConfirm, ...rest }: { ask: string; onCo
   )
 }
 
+/** A detail that comes into view when something is picked further down. */
+export function useReveal(block: ScrollLogicalPosition = 'nearest') {
+  const ref = useRef<HTMLDivElement>(null)
+  // After React has drawn the new detail.
+  return { ref, reveal: () => window.setTimeout(() => ref.current?.scrollIntoView?.({ block })) }
+}
+
 /** Hands a text to the browser as a file. */
 export function download(text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
@@ -146,7 +166,7 @@ export function download(text: string) {
 export function Raiders({ className = '' }: { className?: string }) {
   const game = useGame()
   const { save } = game
-  if (!attacksEnabled(save) || save.nextAttack > WARNING) return null
+  if (!raidersNear(save)) return null
   return (
     <div className={`flex items-center justify-between gap-3 bg-[#5a2a2a] px-4 py-2 text-sm 2xl:hidden ${className}`}>
       <p className="font-semibold text-[#ffc2a8]">Raiders reach the walls in {clock(save.nextAttack)}</p>
@@ -184,6 +204,11 @@ export function Panel({ title, sign, intro, onClose, children }: { title: string
       </div>
     </section>
   )
+}
+
+/** The buttons that end a dialog, in sight without scrolling however long the text above them is. */
+export function Foot({ className, children }: { className: string; children: ReactNode }) {
+  return <div className={`lh-foot -mx-6 mt-3 -mb-6 flex rounded-b-[1.2rem] px-6 pt-3 pb-6 ${className}`}>{children}</div>
 }
 
 /** Blocking dialog. Keeps the focus inside and hands it back afterwards. */

@@ -23,6 +23,8 @@
 /* Pulling a list down past its end must not reload the page in the middle of a game. */
 :root:has(.lh) {
   overscroll-behavior: none;
+  /* Larger text from the browser settings counts, as far as the 20rem fit that every layout here needs. */
+  font-size: min(100%, 5vw, 5vh);
 }
 .lh :focus-visible {
   outline: 3px solid var(--lh-gold);
@@ -498,6 +500,11 @@ button.lh-slot[aria-pressed="true"] {
   }
 }
 @media (width < 23.4rem) {
+  /* Three answers below a result would otherwise stand in three rows and leave little of it to read. */
+  dialog .lh-foot .lh-button {
+    padding-inline: 0.6rem;
+    font-size: 0.875rem;
+  }
   .lh-ores {
     gap: 0.3rem;
     font-size: 0.75rem;
@@ -509,6 +516,43 @@ button.lh-slot[aria-pressed="true"] {
 @media (width < 40rem) {
   .lh-top .lh-button {
     padding-inline: 0.5rem;
+  }
+}
+/* End raid keeps room for its question, and both buttons must still fit beside the card. */
+@media (width < 24rem) {
+  .lh-over .lh-top .lh-button {
+    padding-inline: 0.35rem;
+    font-size: 0.875rem;
+  }
+  .lh .lh-over > .lh-chip:first-child {
+    max-width: 38%;
+  }
+}
+@media (width < 23.4rem) {
+  .lh-over > .lh-chip > .lh-title {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+/* The smallest phones, on their side: one row of names, or the panels would have no height left. */
+@media (width < 40rem) and (height < 32rem) {
+  .lh .lh-nav {
+    grid-template-columns: repeat(8, auto);
+  }
+  .lh-nav .lh-button .lh-icon {
+    display: none;
+  }
+  .lh .lh-top > * {
+    order: 0;
+  }
+  .lh-over > .lh-chip {
+    padding-block: 0.2rem;
+  }
+}
+/* Upright, Pause ends the second row instead of splitting it. */
+@media (width < 23.4rem) {
+  .lh .lh-top > .lh-button {
+    order: 2;
   }
 }
 @media (width < 40rem) and (height < 38rem) {
@@ -652,7 +696,7 @@ button.lh-slot[aria-pressed="true"] {
   width: 4rem;
   height: 4rem;
 }
-@media (width < 48rem) {
+@media (width < 48rem) and (height >= 32rem) {
   .lh-thumbs {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -681,7 +725,7 @@ button.lh-slot[aria-pressed="true"] {
     display: none;
   }
 }
-@media (width < 40rem) {
+@media (width < 40rem) and (height >= 32rem) {
   .lh-belt {
     display: grid;
     grid-template-columns: repeat(6, auto);
@@ -691,13 +735,6 @@ button.lh-slot[aria-pressed="true"] {
 @media (height < 32rem) {
   .lh-belt {
     gap: 0.25rem;
-  }
-  .lh-belt .lh-medal {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-  .lh-meters {
-    grid-template-columns: 1fr 1fr;
   }
   .lh .lh-troops {
     gap: 0.25rem;
@@ -721,6 +758,149 @@ button.lh-slot[aria-pressed="true"] {
 .lh-troops .lh-button {
   display: grid;
   justify-items: center;
+}
+.lh-brief {
+  display: none;
+}
+/* Any phone on its side, and an upright one with the bars of its browser: the clues of a maze must stay in sight. */
+@media (height < 32rem) or ((width < 40rem) and (height < 44rem)) {
+  .lh-brief {
+    display: inline;
+  }
+  .lh-below {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lh-meters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lh-belt .lh-medal {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+@media (width < 40rem) and (height < 44rem) {
+  .lh .lh-map {
+    width: 5rem;
+    height: 5rem;
+  }
+}
+@media (width < 40rem) and (height < 38rem) {
+  .lh-key {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .lh-over > .lh-chip {
+    padding-block: 0.25rem;
+  }
+  .lh-over > .lh-chip .text-sm {
+    font-size: 0.75rem;
+    line-height: 1.1rem;
+  }
+}
+@media (height < 32rem) or ((width < 40rem) and (height < 38rem)) {
+  .lh-over section {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
+@media (height < 32rem) {
+  .lh .lh-over {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+  .lh .lh-over > * {
+    order: 0;
+  }
+  .lh-over .lh-chip:has(.lh-clues > section) > .lh-title {
+    display: none;
+  }
+}
+/* Messages of a fight stand clear of the health and the buttons below, however high those reach in a raid. */
+.lh-above {
+  bottom: 29.5rem;
+}
+@media (width < 40rem) and (height < 44rem) {
+  .lh-above {
+    bottom: 21.5rem;
+  }
+}
+@media (width < 40rem) and (height < 38rem) {
+  .lh-above {
+    bottom: 20rem;
+  }
+}
+/* On its side a phone has that room at the top only, beside the card with the clues. */
+@media (height < 32rem) {
+  .lh .lh-above {
+    inset: var(--lh-t) calc(var(--lh-r) + 10rem) auto calc(var(--lh-l) + 15.5rem);
+    width: auto;
+    max-width: 20rem;
+  }
+}
+@media (width < 40rem) and (height < 32rem) {
+  .lh .lh-above {
+    left: calc(var(--lh-l) + 12.5rem);
+    gap: 0.25rem;
+  }
+  .lh .lh-above > .lh-chip {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
+/* A small phone on its side: smaller thumbs, and the message between card and buttons. */
+@media (width < 48rem) and (height < 32rem) {
+  .lh-stick {
+    width: 6rem;
+    height: 6rem;
+  }
+  .lh-key {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .lh .lh-belt {
+    column-gap: 0.1rem;
+  }
+  .lh-over .lh-top .lh-button {
+    padding-inline: 0.5rem;
+  }
+  .lh .lh-notice {
+    inset: var(--lh-t) calc(var(--lh-r) + 10rem) auto calc(var(--lh-l) + 12.5rem);
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+/* The same, or an upright phone with the bars of its browser: troops by picture, in one row. */
+@media ((width < 48rem) and (height < 38rem)) or ((width < 40rem) and (height < 44rem)) {
+  .lh .lh-troops {
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+  }
+  .lh .lh-troops .lh-button {
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 0;
+    min-width: 0;
+    min-height: 2.25rem;
+    padding: 0.1rem 0.2rem;
+  }
+  .lh .lh-troops .lh-face {
+    display: block;
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .lh-troops .lh-wordy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 /* On a low screen beside it, or the controls would cover a third of the raid. */
 @media (min-width: 64rem) and (max-height: 52rem) {

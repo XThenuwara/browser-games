@@ -67,9 +67,16 @@ const RELICS: Record<string, () => Box[]> = {
   storm: () => [turned(0, 0, 0, 0.8, 0.66, 0.8, IRON, [[1, 0], [0.8, 0.16], [0.3, 0.32], [0.3, 0.75], [0.66, 1]]), ball(0, 0.58, 0, 0.78, 0.78, 0.78, 0x8affc8, true), ...[0.8, 2.4, 4].map((a) => path([[Math.cos(a) * 0.24, 0.6, Math.sin(a) * 0.24, 0.04], [Math.cos(a) * 0.46, 0.92, Math.sin(a) * 0.46, 0.035], [Math.cos(a) * 0.34, 1.3, Math.sin(a) * 0.34, 0.01]], GOLD))],
 }
 
+const BEND = 2.8
+const UPRIGHT = new Set(['shortbow', 'longbow', 'snarebow'])
+/** Seen from this corner an upright bow is hardly more than a line, so an icon bends it more. Only its line: the pieces on it stay round. */
+const bent = (boxes: Box[]): Box[] => boxes.map((b) => (b.points
+  ? { ...b, z: b.z * BEND, points: b.points.map(([x, y, z, r]) => [x!, y!, z! * BEND, r!]) }
+  : { ...b, z: (b.z + b.d / 2) * BEND - b.d / 2 }))
 function itemBoxes(base: string, tier: number): Box[] {
   const slot = ITEM_BASES[base]!.slot
   if (slot === 'relic') return (RELICS[base] ?? SIGNS.relic)()
+  if (UPRIGHT.has(base)) return bent(weaponBoxes(base, tier))
   if (slot !== 'armour') return weaponBoxes(base, tier)
   const worn = armourParts(base, tier)
   // An empty coat: chest and short sleeves.

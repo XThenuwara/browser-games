@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, type ContextType, type ReactNode } from 'react'
 import { Game } from '../game'
+import { raidersNear } from '../rules/campaign'
 import { BattleHud } from './BattleHud'
 import { GameContext, useGame } from './context'
 import { ConflictDialog, Intro, NewerDialog, OutcomeDialog, PauseMenu, WelcomeDialog } from './Dialogs'
@@ -31,7 +32,7 @@ export default function Lanternhold() {
     }
   }, [])
   return (
-    <div className="lh fixed inset-0 overflow-clip bg-[#181410]">
+    <main className="lh fixed inset-0 overflow-clip bg-[#181410]">
       <div ref={host} className="absolute inset-0 touch-none" />
       <div ref={floats} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" />
       {problem && (
@@ -52,7 +53,7 @@ export default function Lanternhold() {
           </Net>
         </GameContext>
       )}
-    </div>
+    </main>
   )
 }
 
@@ -71,7 +72,7 @@ class Net extends Component<{ children: ReactNode }, { broken: boolean }> {
     if (!this.state.broken) return this.props.children
     const game = this.context
     return (
-      <div className="absolute inset-0 grid place-items-center p-6" role="alert">
+      <div className="absolute inset-0 grid place-items-center overflow-y-auto p-6" role="alert">
         <div className="lh-panel max-w-md p-6">
           <h1 className="text-xl font-semibold text-[var(--lh-gold)]">Something went wrong</h1>
           <p className="mt-2">{game?.storageBroken ? 'This browser does not let the game save. Save your hold to a file before you load the page again.' : 'Your hold is saved in this browser. Loading the page again usually helps.'}</p>
@@ -93,11 +94,12 @@ function Hud() {
   const game = useGame()
   // Handed to the net above, which knows what to say.
   if (game.crash) throw game.crash
+  const warned = raidersNear(game.save)
   return (
     <div className="pointer-events-none absolute inset-0 isolate">
       {game.battle ? <BattleHud battle={game.battle} /> : <HoldHud />}
-      {/* On a phone an open panel or card fills the lower part, and its buttons are there. */}
-      <div role="log" aria-live="polite" className={`absolute left-(--lh-l) z-20 grid ${game.battle && game.touch ? 'bottom-88 [@media(32rem<=height<42rem)]:bottom-64 [@media(height<32rem)]:bottom-40' : game.battle ? 'bottom-32 max-2xl:bottom-56 max-sm:bottom-72 [@media(height<32rem)]:bottom-28' : game.placing ? 'bottom-44 max-lg:bottom-56 max-sm:bottom-68' : game.panel || game.selected !== null ? 'bottom-24 max-sm:top-(--lh-t) max-sm:bottom-auto' : 'bottom-24 max-sm:bottom-32'} w-80 max-w-[calc(100vw-2rem)] gap-2`}>
+      {/* On a phone an open panel or card fills the lower part, and its buttons are there. While placing, the building is in the middle and the raiders may be announced above it. */}
+      <div role="log" aria-live="polite" className={`absolute left-(--lh-l) z-20 grid ${game.battle && game.touch ? 'lh-above' : game.battle ? 'bottom-32 max-2xl:bottom-56 max-sm:bottom-72 [@media(height<32rem)]:bottom-28' : game.placing ? `bottom-44 max-lg:bottom-56 max-sm:bottom-auto ${warned ? 'max-sm:top-48' : 'max-sm:top-32'}` : game.panel || game.selected !== null ? 'bottom-24 max-sm:top-(--lh-t) max-sm:bottom-auto' : 'bottom-24 max-sm:bottom-32'} w-80 max-w-[calc(100vw-2rem)] gap-2`}>
         {game.toasts.map((t) => (
           <p key={t.id} className={`lh-chip px-3 py-2 text-sm ${t.tone === 'good' ? 'border-[#7ae088]!' : t.tone === 'bad' ? 'border-[#ff7a6a]!' : ''}`}>
             {t.text}

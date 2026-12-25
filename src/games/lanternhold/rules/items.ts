@@ -51,7 +51,7 @@ export const ITEM_BASES: Record<string, ItemBase> = {
   fanbow: { slot: 'bow', name: 'Fan Crossbow', blurb: 'Three bolts in a cone.', damage: 12, interval: 0.75, count: 3, spread: 0.36, pierce: 0, speed: 15 },
   snarebow: { slot: 'bow', name: 'Snare Bow', blurb: 'Light arrows that slow whoever they hit.', damage: 16, interval: 0.5, count: 1, spread: 0, pierce: 0, speed: 17, snare: 1.6 },
   firepot: { slot: 'bow', name: 'Firepot Sling', blurb: 'Lobs pots that burst among a crowd.', damage: 25, interval: 0.95, count: 1, spread: 0, pierce: 0, speed: 12, splash: 1.7 },
-  axes: { slot: 'bow', name: 'Throwing Axes', blurb: 'Heavy, short flight, through two enemies.', damage: 29, interval: 0.7, count: 1, spread: 0, pierce: 1, speed: 12, shot: 'axe' },
+  axes: { slot: 'bow', name: 'Throwing Axes', blurb: 'Heavy, short flight, through one foe into the next.', damage: 29, interval: 0.7, count: 1, spread: 0, pierce: 1, speed: 12, shot: 'axe' },
   wand: { slot: 'bow', name: 'Spark Wand', blurb: 'Sparks that turn after the nearest foe.', damage: 14, interval: 0.44, count: 1, spread: 0, pierce: 0, speed: 12, seek: 6, shot: 'spark' },
   leather: { slot: 'armour', name: 'Scout Leathers', blurb: 'Light. You move faster.', hp: 28, guard: 0.06, speed: 1.08 },
   mail: { slot: 'armour', name: 'Watch Mail', blurb: 'A fair mix of health and protection.', hp: 44, guard: 0.14, speed: 1 },

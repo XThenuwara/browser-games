@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { canTrain, cancelTraining, drill, train } from '../rules/army'
 import { BUILDING_KINDS, BUILDINGS, buildingCost, buildingTime, collectorHold, collectorRate, hallCap, vaultCap } from '../rules/buildings'
 import {
-  addResource, advance, build, cancelWork, canPlaceAt, canUpgrade, capacity, collect, collectAll, hallLevel, housingMax, housingUsed, hurry, hurryCost, move, totalBuilders, upgrade, upgradeWalls, wallPlan, wallRow, moveRow,
+  addResource, advance, build, cancelWork, canPlaceAt, canUpgrade, capacity, collect, collectAll, hallLevel, housingMax, housingUsed, hurry, hurryCost, missing, move, totalBuilders, upgrade, upgradeWalls, wallPlan, wallRow, moveRow,
 } from '../rules/economy'
 import { checkGoals } from '../rules/goals'
 import { newGame } from '../rules/state'
@@ -101,6 +101,14 @@ describe('building and upgrading', () => {
     expect(hallLevel(s)).toBe(2)
     expect(upgrade(s, quarry.id).ok).toBe(true)
     expect(canUpgrade(s, quarry)).toEqual({ ok: false, reason: 'Already being upgraded.' })
+  })
+  it('a price names everything that is short at once', () => {
+    const s = rich()
+    s.resources = { stone: 0, ember: 5 }
+    expect(missing(s, { stone: 10 })).toEqual({ ok: false, reason: 'You need 10 more stone.' })
+    expect(missing(s, { stone: 10, ember: 7, bogiron: 3 })).toEqual({ ok: false, reason: 'You need 10 more stone, 2 more ember and 3 more Bogiron.' })
+    // More than the vaults can ever hold is said first: gathering would not help.
+    expect(missing(s, { stone: 10, ember: 1e9 })).toEqual({ ok: false, reason: 'Your ember storage is too small. Build or upgrade a vault.' })
   })
   it('moves buildings, but not onto others', () => {
     const s = newGame(0)

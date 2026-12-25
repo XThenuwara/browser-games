@@ -8,15 +8,8 @@
     <meta name="color-scheme" content="light dark" />
     <title>Rainy Day Games</title>
     <script>
-      // Set the theme before the first paint. Keep the key in step with src/lib/theme.ts.
-      ;(function () {
-        var saved = null
-        try {
-          saved = localStorage.getItem('rainy-day:theme')
-        } catch (e) {}
-        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.classList.toggle('dark', dark)
-      })()
+      // Follow the system before the first paint.
+      document.documentElement.classList.toggle('dark', matchMedia('(prefers-color-scheme: dark)').matches)
     </script>
   </head>
   <body>

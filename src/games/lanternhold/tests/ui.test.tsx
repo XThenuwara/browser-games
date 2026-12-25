@@ -7,9 +7,14 @@ import type { World } from '../rules/battle'
 import * as dungeonRules from '../rules/dungeon'
 import * as raidRules from '../rules/raid'
 import { BAG_LIMIT, ITEM_BASES } from '../rules/items'
+import { GOALS } from '../rules/goals'
 import { BACKUP_KEY, SAVE_KEY, serialize } from '../rules/save'
 import { newGame } from '../rules/state'
-import type { SaveState } from '../rules/types'
+import type { Outcome, SaveState } from '../rules/types'
+import type { Game } from '../game'
+import { GameContext } from '../ui/context'
+import { OutcomeDialog } from '../ui/Dialogs'
+import { viewSeen } from './stubStage'
 import { soon } from '../ui/icons'
 import { Stars } from '../ui/kit'
 
@@ -403,6 +408,8 @@ describe('the buttons nobody pressed above', () => {
     world.control!.lives = -1
     world.control!.downTimer = 99
     world.outcome = 'lost'
+    pass(0.3)
+    expect(screen.getByText('0 revives left')).toBeTruthy()
     pass(4)
     expect(screen.getByText(/^Spells would help/)).toBeTruthy()
   })
@@ -640,7 +647,9 @@ describe('battles', () => {
     click('Defence')
     click('Call them and fight')
     expect(screen.queryByText(/of 3 stars/)).toBeNull()
-    expect(screen.getByText('0% of the hold lost')).toBeTruthy()
+    // Short, or the first message covers the card on a phone.
+    expect(screen.getByText('0% lost')).toBeTruthy()
+    expect(screen.getByText(/^0 raiders, \d+ to come$/)).toBeTruthy()
   })
 
   it('a tap that ends before the next frame still sends a troop in', async () => {
@@ -719,6 +728,102 @@ describe('battles', () => {
     }
     expect(saved().army.slinger).toBe(4)
   }, 30_000)
+
+  it('a hold that stood shows what it earned beside what was carried off', () => {
+    const show = (stone: number, ember: number) => {
+      const outcome: Outcome = { title: 'The hold stands', won: true, stars: 0, destruction: 0.4, stone, ember, reward: { stone: 2506, ember: 2506 }, overflow: 0, sigils: 0, xp: 0, levels: 0, items: [], ores: {}, salvaged: 0, fallen: {} }
+      const game = { outcome, save: newGame(0), subscribe: () => () => {}, getVersion: () => 0 } as unknown as Game
+      render(<GameContext value={game}><OutcomeDialog /></GameContext>)
+    }
+    show(-3809, -3494)
+    expect(screen.getByText('You earned 2,506 stone and 2,506 ember for holding out. The raiders carried off 6,315 stone and 6,000 ember.')).toBeTruthy()
+    cleanup()
+    show(-2546, 2506)
+    expect(screen.getByText('You earned 2,506 stone and 2,506 ember for holding out. The raiders carried off 5,052 stone.')).toBeTruthy()
+    cleanup()
+    // Nothing was taken: the list says it all.
+    show(2506, 2506)
+    expect(screen.queryByText(/carried off/)).toBeNull()
+  })
+
+  it('on an upright phone the hold moves below the goal card, and back for a menu', async () => {
+    const [w, h] = [window.innerWidth, window.innerHeight]
+    Object.assign(window, { innerWidth: 320, innerHeight: 568 })
+    try {
+      await open(grown)
+      pass(1.5)
+      expect(viewSeen.lift).toBe(-0.21)
+      click('Raids')
+      pass(1.5)
+      expect(viewSeen.lift).toBe(0)
+      Object.assign(window, { innerWidth: 390, innerHeight: 844 })
+      click('Raids')
+      pass(1.5)
+      expect(viewSeen.lift).toBe(-0.08)
+      Object.assign(window, { innerWidth: 1200 })
+      pass(1.5)
+      expect(viewSeen.lift).toBe(0)
+    } finally {
+      Object.assign(window, { innerWidth: w, innerHeight: h })
+    }
+  })
+
+  it('who is down sees the notice in place of the clues', async () => {
+    await open(grown)
+    click('Wilds')
+    click(/^Enter/)
+    const w = vi.mocked(dungeonRules.createDungeon).mock.results.at(-1)!.value as World
+    const maze = w.dungeon!.rooms[w.dungeon!.puzzles[0]!.room]!
+    for (const u of w.units) if (u !== w.hero) u.hp = 0
+    Object.assign(w.hero!, { x: maze.x + 1.5, y: maze.y + 1.5 })
+    pass(0.3)
+    const clues = () => screen.queryAllByRole('region', { name: 'Riddle of the maze' }).length
+    expect(clues()).toBe(2)
+    w.hero!.hp = 0
+    w.control!.downTimer = 3
+    pass(0.3)
+    expect(screen.getByText(/^You are down/)).toBeTruthy()
+    expect(clues()).toBe(0)
+  })
+
+  it('the battle log tells pay and loss apart, and old entries still read well', async () => {
+    const entry = { at: 0, type: 'defence' as const, title: 'Raiders at the walls', stars: 0, destruction: 0.21, stone: -2546, ember: 2506, heroPresent: true }
+    await open((s) => {
+      grown(s)
+      s.reports = [{ ...entry, id: 2, reward: { stone: 2506, ember: 2506 } }, { ...entry, id: 1 }]
+    })
+    click('Defence')
+    const rows = screen.getAllByText('Attack beaten back').map((e) => e.closest('li')!.textContent)
+    expect(rows[0]).toMatch(/stone -2,546, ember \+2,506\. You earned 2,506 stone and 2,506 ember for holding out\. The raiders carried off 5,052 stone\.$/)
+    expect(rows[1]).toMatch(/stone -2,546, ember \+2,506$/)
+  })
+
+  it('writes large rewards like every other number', async () => {
+    await open((s) => {
+      grown(s)
+      s.goal = GOALS.findIndex((g) => g.text === 'Clear the Rimefell')
+      s.dungeons.rimevault = 1
+      s.dungeons.umbralkeep = 0
+    })
+    click('Collect')
+    expect(screen.getByText('Goal reached: Clear the Rimefell. Reward: 3,000 ember.')).toBeTruthy()
+  })
+
+  it('tells a long absence in days, and its buttons stay in sight', async () => {
+    await open((s) => {
+      s.savedAt = Date.now() - 74 * 3600_000
+    })
+    expect(screen.getByText('You were away for 3d 2h.')).toBeTruthy()
+    expect(button('Collect everything').closest('.lh-foot')).not.toBeNull()
+    click('To the hold')
+    click('Defence')
+    expect(screen.getByText('Walls').nextElementSibling!.textContent).toBe('none yet')
+  })
+
+  it('counts a single sigil as one', async () => {
+    await open((s) => (s.sigils = 1))
+    expect(screen.getByText('sigil')).toBeTruthy()
+  })
 
   it('a defence in person can be left to the towers', async () => {
     await open(grown)
@@ -839,8 +944,15 @@ describe('comfort', () => {
     })
     click('Pause')
     const pick = (content: string) => fireEvent.change(screen.getByLabelText('Load from a file'), { target: { files: [{ text: () => Promise.resolve(content) }] } })
+    // On a phone the message stands below the fold of a long menu.
+    const seen: string[] = []
+    Element.prototype.scrollIntoView = function () {
+      seen.push(this.textContent ?? '')
+    }
     pick('{"hello": 1}')
     await screen.findByText(/not a Lanternhold save/)
+    expect(seen.some((said) => said.includes('not a Lanternhold save'))).toBe(true)
+    delete (Element.prototype as Partial<Element>).scrollIntoView
     expect(saved().resources.stone).toBe(7)
     pick(text)
     await screen.findByText(/^Replace your hold/)
@@ -1030,6 +1142,42 @@ describe('comfort', () => {
     expect(screen.queryByRole('button', { name: /, new$/ })).toBeNull()
   })
 
+  it('pays a goal that was reached in a fight the page cut short', async () => {
+    await open((s) => {
+      s.goal = 2
+      s.dungeons.mosscrypt = 1
+      s.stats.dungeonsCleared = 1
+      s.nextAttack = 5000
+      s.cut = { title: 'Mosswood cleared', won: true, stone: 0, ember: 0, overflow: 0, sigils: 0, xp: 0, levels: 0, salvaged: 0, stars: null, destruction: null, items: [], ores: {}, fallen: {} }
+    })
+    const before = saved().resources.ember
+    click('Back to the hold')
+    expect(saved().goal).toBe(3)
+    expect(saved().resources.ember).toBe(before + 200)
+    expect(screen.getByText('Equip something you found')).toBeTruthy()
+  })
+
+  it('does not ask for a troop in a raid without any', async () => {
+    await open((s) => {
+      grown(s)
+      for (const kind of Object.keys(s.army) as (keyof typeof s.army)[]) s.army[kind] = 0
+    })
+    click('Raids')
+    click('Raid Gravel Ford')
+    expect(screen.getByText('You came alone. The raid begins with the first blow.')).toBeTruthy()
+    expect(screen.queryByText(/^Pick a troop/)).toBeNull()
+  })
+
+  it('counts a single troop as one', async () => {
+    await open((s) => {
+      grown(s)
+      for (const kind of Object.keys(s.army) as (keyof typeof s.army)[]) s.army[kind] = 0
+      s.army.footman = 1
+    })
+    click('Raids')
+    expect(screen.getByText('1 troop ready to march.')).toBeTruthy()
+  })
+
   it('warns before a run that the gear is not made for', async () => {
     await open(grown)
     click('Wilds')
@@ -1050,6 +1198,7 @@ describe('comfort', () => {
   it('rare gear is only salvaged on the second click', async () => {
     await open((s) => {
       grown(s)
+      s.resources.ember = 0
       s.hero.bag.push({ id: 'rare', base: 'knives', slot: 'blade', rarity: 'mythic', power: 9, tier: 1, perks: [] })
     })
     click('Hero')
@@ -1057,6 +1206,7 @@ describe('comfort', () => {
     expect(saved().hero.bag.some((i) => i.id === 'rare')).toBe(true)
     click(/^Really salvage /)
     expect(saved().hero.bag.some((i) => i.id === 'rare')).toBe(false)
+    expect(screen.getByText(/^\+\d,\d{3} ember/)).toBeTruthy()
   })
 
   it('shows what is left once every goal is reached', async () => {
@@ -1185,7 +1335,13 @@ describe('comfort', () => {
     const quarry = saved().buildings.find((b) => b.kind === 'quarry')!
     press(quarry.x + 7, quarry.y + 7)
     click(/^Upgrade/)
+    const reveal = vi.fn()
+    HTMLElement.prototype.scrollIntoView = reveal
     click('Cancel the upgrade')
+    pass(0.1)
+    // On a small phone the question opens behind the buttons at the lower edge.
+    expect(reveal).toHaveBeenCalledWith({ block: 'center' })
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
     expect(saved().buildings.find((b) => b.kind === 'quarry')!.work).not.toBeNull()
     click('Stop the work')
     expect(saved().buildings.find((b) => b.kind === 'quarry')).toMatchObject({ level: 1, work: null })
@@ -1285,6 +1441,16 @@ describe('comfort', () => {
     expect(screen.getByText(/^Raiders (came|broke)/)).toBeTruthy()
     expect(saved().stats.defencesPlayed).toBe(1)
   }, 30_000)
+
+  it('news from the hold does not follow into a fight', async () => {
+    await open(grown)
+    key('KeyC')
+    const log = screen.getByRole('log')
+    expect(log.textContent).toMatch(/stone|ember/)
+    click('Wilds')
+    click(/^Enter /)
+    expect(log.isConnected ? log.textContent : '').toBe('')
+  })
 
   it('a message waits for the dialog above it, and a tap meant for the fight does not close that', async () => {
     const start = vi.spyOn(raidRules, 'createRaid')
@@ -1490,7 +1656,7 @@ describe('comfort', () => {
       s.resources.ember = 1e6
     })
     click('Collect')
-    expect(screen.getByText('+300 stone, +0 ember. Your ember storage is full, the rest stays where it is.')).toBeTruthy()
+    expect(screen.getByText('+300 stone. Your ember storage is full, the rest stays where it is.')).toBeTruthy()
     click('Raids')
     expect(screen.getAllByText(/^Guards are level \d, your gear suits level 1\.$/).length).toBeGreaterThan(0)
     fireEvent.click(screen.getAllByRole('button', { name: /^Raid / })[0]!)
@@ -1545,6 +1711,25 @@ describe('comfort', () => {
     key('Tab')
     click('Wall, level 1')
     expect(button(/^Upgrade all 2 walls/)).toBeTruthy()
+  })
+
+  it('a freshly forged piece is brought into view', async () => {
+    await open(grown)
+    click('Craft')
+    click('Runeforge')
+    const shown: string[] = []
+    HTMLElement.prototype.scrollIntoView = function () {
+      shown.push(this.textContent ?? '')
+    }
+    try {
+      click('Relic')
+      pass(0.1)
+      await act(async () => {})
+      expect(shown).toHaveLength(1)
+      expect(shown[0]).toMatch(/Equip/)
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
   })
 
   it('a reset can be undone', async () => {

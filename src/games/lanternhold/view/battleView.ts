@@ -414,8 +414,7 @@ export class BattleView {
     this.root.add(mesh)
   }
 
-  /** A crooked line of light from the sky. */
-  /** Kept thin and hardly brighter than white: five at once with a strong glow would blind the player. */
+  /** A crooked line of light from the sky. Kept thin and hardly brighter than white: five at once with a strong glow would blind the player. */
   private bolt(x: number, z: number) {
     const points: [number, number, number, number][] = []
     for (let i = 0; i <= 6; i++) points.push([i === 6 ? 0 : (Math.random() - 0.5) * 0.7, 4.8 - i * 0.8, i === 6 ? 0 : (Math.random() - 0.5) * 0.7, 0.045])

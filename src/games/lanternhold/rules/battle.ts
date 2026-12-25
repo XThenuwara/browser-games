@@ -112,7 +112,8 @@ export interface Shot {
   seek: number
   perks: PerkId[]
   fromHero: boolean
-  source: number
+  /** Who shot it, also when that one has fallen since. Null for towers. */
+  by: Unit | null
 }
 
 export interface Zone {
@@ -595,6 +596,8 @@ export function hurtUnit(world: World, u: Unit, amount: number, by: Unit | null 
     if (control.loadout.thorns && by && by.def.attack === 'melee') hurtUnit(world, by, amount * 0.4)
     amount *= HERO_TAKES * (control.draughts.ward.left > 0 ? 0.5 : 1)
   }
+  // A raid also begins with the guards, or they could be beaten before the clock runs.
+  world.started = true
   u.hp -= amount
   u.hitAt = world.time
   if (u.asleep) wakeRoom(world, u)
@@ -690,7 +693,7 @@ export function heal(world: World, u: Unit, amount: number) {
 function addShot(world: World, s: Partial<Shot> & Pick<Shot, 'kind' | 'x' | 'y' | 'damage' | 'side' | 'speed'>, angle: number) {
   world.shots.push({
     id: world.nextId++, z: 0.8, vx: Math.cos(angle) * s.speed, vy: Math.sin(angle) * s.speed, life: 1.4, target: null,
-    pierce: 0, hit: [], splash: 0, snare: 0, seek: 0, perks: [], fromHero: false, source: -1, ...s,
+    pierce: 0, hit: [], splash: 0, snare: 0, seek: 0, perks: [], fromHero: false, by: null, ...s,
   })
   world.events.push({ t: 'shoot', x: s.x, y: s.y, kind: s.kind, range: 0 })
 }
@@ -871,7 +874,7 @@ function stepHero(world: World, input: HeroInput, dt: number) {
       const a = aim + (L.bow.count > 1 ? (i / (L.bow.count - 1) - 0.5) * L.bow.spread : 0)
       addShot(world, {
         kind: L.bow.shot, x: hero.x + Math.cos(a) * 0.4, y: hero.y + Math.sin(a) * 0.4, damage: L.bow.damage, side: PLAYER,
-        speed: L.bow.speed, life: 0.85, pierce: L.bow.pierce, splash: L.bow.splash, snare: L.bow.snare, seek: L.bow.seek, perks: L.bow.perks, fromHero: true, source: hero.id,
+        speed: L.bow.speed, life: 0.85, pierce: L.bow.pierce, splash: L.bow.splash, snare: L.bow.snare, seek: L.bow.seek, perks: L.bow.perks, fromHero: true, by: hero,
       }, a)
     }
   }
@@ -962,7 +965,7 @@ function cast(world: World, hero: Unit, spell: Spell, spot: { x: number; y: numb
   const foes = () => world.units.filter((u) => u.side === FOE && u.hp > 0 && (world.mode !== 'dungeon' || seesThrough(world, hero.x, hero.y, u.x, u.y)))
   if (spell === 'lance') {
     const a = Math.atan2(y - hero.y, x - hero.x)
-    addShot(world, { kind: 'fire', x: hero.x + Math.cos(a) * 0.4, y: hero.y + Math.sin(a) * 0.4, damage, side: PLAYER, speed: 15, life: 0.8, splash: 1.7, fromHero: true, source: hero.id }, a)
+    addShot(world, { kind: 'fire', x: hero.x + Math.cos(a) * 0.4, y: hero.y + Math.sin(a) * 0.4, damage, side: PLAYER, speed: 15, life: 0.8, splash: 1.7, fromHero: true, by: hero }, a)
     return true
   }
   if (spell === 'rime') {
@@ -1011,7 +1014,7 @@ function castSpecial(world: World, hero: Unit, relic: HeroLoadout['special']) {
   world.events.push({ t: 'relic', x: hero.x, y: hero.y, power: relic.power, r })
   if (relic.power === 'storm') {
     for (let i = 0; i < 12; i++) {
-      addShot(world, { kind: 'shard', x: hero.x, y: hero.y, damage: relic.amount, side: PLAYER, speed: 13, life: 0.8, pierce: 1, fromHero: true, source: hero.id }, (i / 12) * Math.PI * 2)
+      addShot(world, { kind: 'shard', x: hero.x, y: hero.y, damage: relic.amount, side: PLAYER, speed: 13, life: 0.8, pierce: 1, fromHero: true, by: hero }, (i / 12) * Math.PI * 2)
     }
     return
   }
@@ -1064,7 +1067,7 @@ function strike(world: World, u: Unit) {
     addShot(world, {
       kind: u.kind === 'emberwing' ? 'fire' : u.kind === 'slinger' ? 'stone' : u.kind === 'hexlight' ? 'shard' : 'bolt',
       x: u.x, y: u.y, z: u.def.flying ? 2.2 : 0.8, damage, side: u.side, speed: straight ? 8.5 : 11, life: straight ? 1.2 : 3,
-      target: straight ? null : t, splash: u.def.splash ?? 0, source: u.id,
+      target: straight ? null : t, splash: u.def.splash ?? 0, by: u,
     }, Math.atan2(ty - u.y, tx - u.x))
     return
   }
@@ -1224,7 +1227,7 @@ function stepBoss(world: World, u: Unit, b: BossState, dt: number): boolean {
     if (b.move === 'volley') {
       const n = angry ? 16 : 11
       for (let i = 0; i < n; i++) {
-        addShot(world, { kind: 'shard', x: u.x, y: u.y, damage: u.damage, side: u.side, speed: 7, life: 1.7, source: u.id }, to + (i / n) * Math.PI * 2)
+        addShot(world, { kind: 'shard', x: u.x, y: u.y, damage: u.damage, side: u.side, speed: 7, life: 1.7, by: u }, to + (i / n) * Math.PI * 2)
       }
     }
     if (b.move === 'summon') {
@@ -1341,7 +1344,7 @@ function stepShots(world: World, dt: number) {
       const d = Math.hypot(tx - p.x, ty - p.y)
       if (d <= p.speed * dt + 0.25) {
         p.life = 0
-        const by = unitById(world, p.source) ?? null
+        const { by } = p
         if (p.splash) explode(world, tx, ty, p.splash, p.damage, p.side, by)
         else if (unit) hurtUnit(world, unit, p.damage)
         else hurtStructure(world, s!, by ? structureDamage(by, s!, p.damage) : p.damage)
@@ -1601,7 +1604,7 @@ function keepLock(world: World, hero: Unit): { x: number; y: number } | null {
 }
 /** Walking pace during a blow of the auto attack. Nobody asked for that blow, so it must not keep the hero from getting away. */
 const AUTO_PACE = 0.88
-/** What the hero attacks alone. Sleepers are left alone unless locked, and no raid is started by it. */
+/** What the hero attacks alone. Sleepers are left alone unless locked, and no building is struck before the raid began. */
 function autoTarget(world: World, hero: Unit, marked: { x: number; y: number } | null): { x: number; y: number; near: boolean; shoot: boolean } | null {
   const c = world.control!
   const { blade, bow } = c.loadout
@@ -1665,7 +1668,9 @@ export const standing = (world: World, side: Side) => world.units.filter((u) => 
 
 export function step(world: World, input: HeroInput, dt = STEP) {
   if (world.outcome) return
-  if (world.started) world.time += dt
+  world.time += dt
+  // Until a raid begins its end moves along, so blows and swings still play out on the screen.
+  if (!world.started) world.timeLimit += dt
   for (const u of world.units) {
     u.px = u.x
     u.py = u.y

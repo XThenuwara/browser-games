@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { BUILDING_KINDS, BUILDINGS } from '../rules/buildings'
 import { idleInput, SOLID } from '../rules/battle'
+import { canPlaceAt } from '../rules/economy'
 import { createDungeon } from '../rules/dungeon'
 import { campaignBase } from '../rules/raid'
 import { newGame } from '../rules/state'
@@ -11,7 +12,7 @@ import { Input } from '../input'
 import { stubStage } from './stubStage'
 import { figureFor } from '../view/figures'
 import { CAMP_LOOKS, dungeonScenery, fieldScenery } from '../view/scenery'
-import { BaseView } from '../view/baseView'
+import { BaseView, heroSpot } from '../view/baseView'
 import { buildStructure } from '../view/battleView'
 import { paint } from '../view/paint'
 import { brightness, release, Stage } from '../view/stage'
@@ -112,7 +113,7 @@ describe('resolution', () => {
       renderer: { getPixelRatio: () => ratio, setPixelRatio: (r: number) => (ratio = r), setSize: () => {} },
     }) as unknown as Stage
     const run = (frames: number, late: number) => { for (let i = 0; i < frames; i++) stage.keepPace(late) }
-    stage.setLift(0.1)
+    ;(stage as unknown as { resize(): void }).resize()
     expect(ratio).toBe(1.5)
     run(400, 0.017)
     run(400, 3)
@@ -392,4 +393,17 @@ it('the preview of a moved row shows every wall and hides those that move', () =
   expect(ghost()).toBeUndefined()
   expect(shown()).toBe(3)
   view.dispose()
+})
+
+it('the hero waits beside the hall and never inside a building', () => {
+  const s = newGame(0)
+  expect(heroSpot(s)).toEqual({ x: 15, y: 15 })
+  const add = (kind: 'stonevault' | 'wall', x: number, y: number) => s.buildings.push({ id: s.nextId++, kind, level: 1, x, y, work: null, stored: 0 })
+  add('stonevault', 15, 14)
+  expect(heroSpot(s)).toEqual({ x: 14, y: 15 })
+  for (let i = 10; i <= 15; i++) for (const [x, y] of [[i, 10], [i, 15], [10, i], [15, i]] as const) if (!s.buildings.some((b) => b.x === x && b.y === y)) add('wall', x, y)
+  // Walled in all around: outside the wall instead of nowhere. The vault takes the corner next to it.
+  const spot = heroSpot(s)!
+  expect(Math.max(spot.x, spot.y)).toBe(16)
+  expect(canPlaceAt(s, 'wall', spot.x, spot.y)).toBe(true)
 })

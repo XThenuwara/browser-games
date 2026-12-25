@@ -97,6 +97,7 @@ describe('a whole evening from a fresh save', () => {
     expect(s.stats.defencesPlayed).toBe(1)
     expect(s.reports).toHaveLength(2)
     expect(held.won).toBe(held.stars === 0)
+    expect(!!held.reward).toBe(held.won)
     checkGoals(s)
     expect(s.goal).toBe(10)
 

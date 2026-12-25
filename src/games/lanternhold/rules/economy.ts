@@ -29,14 +29,18 @@ export function addResource(s: SaveState, resource: ResourceKind, amount: number
 }
 
 const stock = (s: SaveState, key: keyof Cost) => (key === 'sigils' ? s.sigils : isOre(key) ? s.ores[key] : s.resources[key])
+/** Names everything that is short at once, or the player learns of the second thing only after fetching the first. */
 export function missing(s: SaveState, cost: Cost): Result {
+  const short: string[] = []
   for (const [key, need] of Object.entries(cost) as [keyof Cost, number][]) {
     const have = stock(s, key)
     if (have >= need) continue
     if ((key === 'stone' || key === 'ember') && need > capacity(s, key)) return fail(`Your ${key} storage is too small. Build or upgrade a vault.`)
-    return fail(`You need ${(need - have).toLocaleString('en')} more ${isOre(key) ? GEAR_TIERS.find((t) => t.ore === key)!.name : key === 'sigils' && need - have === 1 ? 'sigil' : key}.`)
+    short.push(`${(need - have).toLocaleString('en')} more ${isOre(key) ? GEAR_TIERS.find((t) => t.ore === key)!.name : key === 'sigils' && need - have === 1 ? 'sigil' : key}`)
   }
-  return OK
+  if (!short.length) return OK
+  const last = short.pop()!
+  return fail(`You need ${short.length ? `${short.join(', ')} and ` : ''}${last}.`)
 }
 export function pay(s: SaveState, cost: Cost) {
   for (const [key, n] of Object.entries(cost) as [keyof Cost, number][]) {

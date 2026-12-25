@@ -12,7 +12,7 @@ import { BOSSES, dungeonLevel, DUNGEONS, TIERS, TROOP_KINDS, TROOPS, troopScale 
 import { useGame } from './context'
 import { Better, Missing, NextBuilder, oresIn } from './gear'
 import { BuildingIcon, SignIcon, TroopIcon } from './icons'
-import { Button, clock, FullVaults, Head, Note, num, Panel, Price, Row, Stars, Twice, useSettled, Why } from './kit'
+import { Button, clock, FullVaults, Head, Note, num, paidAndLost, Panel, Price, Row, Stars, Twice, useSettled, Why } from './kit'
 
 type Close = { onClose: () => void }
 
@@ -41,19 +41,18 @@ export function BuildPanel({ onClose }: Close) {
               const ok = canBuild(save, kind)
               return (
                 <Row key={kind}>
-                  <div className="flex items-start gap-3">
-                    <span className="lh-slot grid size-16 shrink-0 place-items-center">
+                  {/* Beside picture and button a phone leaves room for one word a line, so the text goes below them. */}
+                  <div className="grid grid-cols-[auto_1fr_auto] items-start gap-x-3 max-sm:gap-y-2">
+                    <span className="lh-slot row-span-2 grid size-16 shrink-0 place-items-center max-sm:row-span-1">
                       <BuildingIcon kind={kind} />
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold">
-                        {def.name} <span className="text-sm font-normal whitespace-nowrap text-[var(--lh-soft)]">{countOf(save, kind)} of {def.limit[hall - 1]}</span>
-                      </p>
-                      <p className="text-sm text-[var(--lh-soft)]">{def.blurb}</p>
-                    </div>
+                    <p className="font-semibold">
+                      {def.name} <span className="text-sm font-normal whitespace-nowrap text-[var(--lh-soft)]">{countOf(save, kind)} of {def.limit[hall - 1]}</span>
+                    </p>
                     <Button disabled={!ok.ok} onClick={() => game.startPlacing(kind)} aria-label={`Place ${def.name}`}>
                       Place
                     </Button>
+                    <p className="col-span-2 col-start-2 text-sm text-[var(--lh-soft)] max-sm:col-span-3 max-sm:col-start-1">{def.blurb}</p>
                   </div>
                   <p className="flex items-center gap-4 text-sm">
                     <Price cost={buildingCost(kind, 1)} save={save} /> {buildingTime(kind, 1) > 0 ? clock(buildingTime(kind, 1)) : 'at once'}
@@ -167,7 +166,7 @@ export function ArmyPanel({ onClose }: Close) {
                   <TroopIcon kind={kind} />
                 </span>
                 <p className="flex-1 font-semibold">
-                  {t.name} <span className="ml-1 text-sm font-normal text-[var(--lh-soft)]">level {level}</span>
+                  {t.name} <span className="ml-1 text-sm font-normal whitespace-nowrap text-[var(--lh-soft)]">level {level}</span>
                 </p>
                 <p className="text-sm">
                   {save.army[kind]} ready{queued > 0 && `, ${queued} training`}
@@ -360,7 +359,7 @@ export function DungeonPanel({ onClose }: Close) {
 
 const MAP_COLORS: Partial<Record<BuildingKind, string>> = {
   hall: '#ffc860', wall: '#857a6c', stonevault: '#d0c8bc', quarry: '#999084', embervault: '#ff8a36', emberwell: '#b8602a',
-  arrow: '#ff5a4a', cannon: '#ff5a4a', bombard: '#d02a5a', frost: '#e8dcc0',
+  arrow: '#ff5a4a', cannon: '#ff5a4a', bombard: '#d02a5a', frost: '#5ab8ff',
 }
 function BaseMap({ base }: { base: EnemyBase }) {
   return (
@@ -407,7 +406,7 @@ export function RaidPanel({ onClose }: Close) {
   return (
     <Panel sign="raids" title="Raids" intro="One star for half the base, one for its hall, one for everything. You fight in person beside your troops." onClose={onClose}>
       <FullVaults save={save} />
-      <p className="lh-chip px-3 py-2 text-sm">{ready ? `${ready} troops ready to march.` : 'No troops ready. You can go alone, but towers hit hard. Train some under Army.'}</p>
+      <p className="lh-chip px-3 py-2 text-sm">{ready ? `${plural(ready, 'troop')} ready to march.` : 'No troops ready. You can go alone, but towers hit hard. Train some under Army.'}</p>
       <p className="mt-2 text-sm text-[var(--lh-soft)]">On the maps: gold is the hall, red shoots, blue slows, grey and orange hold loot.</p>
       <Head>Scouted hold</Head>
       <p className="mb-2 text-sm text-[var(--lh-soft)]">You can raid it once, however it ends. Every star gives ore, all three a sigil.</p>
@@ -444,7 +443,7 @@ export function DefencePanel({ onClose }: Close) {
         <dt className="text-[var(--lh-soft)]">Towers</dt>
         <dd>{towers.length ? towers.map((k) => plural(save.buildings.filter((b) => b.kind === k && b.level > 0).length, BUILDINGS[k].name)).join(', ') : 'none yet'}</dd>
         <dt className="text-[var(--lh-soft)]">Walls</dt>
-        <dd>{countOf(save, 'wall')}</dd>
+        <dd>{countOf(save, 'wall') || 'none yet'}</dd>
         <dt className="text-[var(--lh-soft)]">Garrison</dt>
         <dd>{garrison ? `${plural(garrison, 'troop')}, they recover after the fight` : 'none'}{save.army.sapper > 0 && `. Sappers stay out of it`}</dd>
       </dl>
@@ -477,6 +476,7 @@ export function DefencePanel({ onClose }: Close) {
               {!!r.sigils && `, sigils +${r.sigils}`}
               {oresIn(r.ores ?? {}).map((t) => `, ${t.name} +${r.ores![t.ore]}`).join('')}
               {r.type === 'defence' && !r.heroPresent && ', without you'}
+              {paidAndLost(r) && `. ${paidAndLost(r)}`}
             </p>
           </Row>
         ))}

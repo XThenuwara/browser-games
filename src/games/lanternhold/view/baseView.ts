@@ -14,6 +14,26 @@ import { meshOf, shared } from './voxels'
 
 export interface Placement { kind: BuildingKind; moving: number | null; /** The whole row of walls goes along. */ row?: boolean; turned?: boolean }
 
+/** Where the hero waits: the free tile closest to the front corner of the hall, right beside it or, when that is all built up, further out. */
+export function heroSpot(save: SaveState): { x: number; y: number } | null {
+  const hall = save.buildings.find((b) => b.kind === 'hall')!
+  const { size } = BUILDINGS.hall
+  for (let out = 1; out < GRID; out++) {
+    let best: { x: number; y: number } | null = null
+    let least = Infinity
+    const end = size - 1 + out
+    for (let dy = -out; dy <= end; dy++) for (let dx = -out; dx <= end; dx++) {
+      if (dx !== -out && dx !== end && dy !== -out && dy !== end) continue
+      const far = Math.hypot(end - dx, end - dy)
+      if (far >= least || !canPlaceAt(save, 'wall', hall.x + dx, hall.y + dy)) continue
+      best = { x: hall.x + dx, y: hall.y + dy }
+      least = far
+    }
+    if (best) return best
+  }
+  return null
+}
+
 /** The player's hold between battles: buildings, sleeping troops, and the ghost while placing. */
 export class BaseView {
   private readonly stage: Stage
@@ -157,8 +177,8 @@ export class BaseView {
     }
     this.units.begin()
     const idle = { moving: false, attack: 99, hit: 99 }
-    const hall = save.buildings.find((b) => b.kind === 'hall')!
-    this.units.draw({ ...idle, kind: 'hero', x: hall.x + MARGIN + 4.6, z: hall.y + MARGIN + 4.6, facing: Math.PI / 4 }, this.stage.time)
+    const spot = heroSpot(save)
+    if (spot) this.units.draw({ ...idle, kind: 'hero', x: spot.x + MARGIN + 0.6, z: spot.y + MARGIN + 0.6, facing: Math.PI / 4 }, this.stage.time)
     const camps = save.buildings.filter((b) => b.kind === 'camp' && b.level > 0)
     if (camps.length) {
       const all: TroopKind[] = TROOP_KINDS.flatMap((kind) => Array.from({ length: Math.min(save.army[kind], 40) }, () => kind))

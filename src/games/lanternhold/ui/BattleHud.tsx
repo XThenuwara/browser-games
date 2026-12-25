@@ -19,18 +19,20 @@ export function BattleHud({ battle }: { battle: Battle }) {
   const hero = world.hero
   const c = world.control
   const boss = world.units.find((u) => u.boss && !u.asleep && u.hp > 0)
+  // The last fall takes the count below zero.
+  const revives = Math.max(0, c?.lives ?? 0)
   const down = !!hero && hero.hp <= 0
   const low = !!hero && hero.hp < hero.maxHp * 0.3
   return (
     <>
       <div className="lh-vignette absolute inset-0 -z-10" data-low={low} />
-      <div className="absolute top-(--lh-t) right-(--lh-r) left-(--lh-l) flex items-start justify-between gap-4 max-sm:flex-wrap max-sm:gap-2">
+      <div className="lh-over absolute top-(--lh-t) right-(--lh-r) left-(--lh-l) flex items-start justify-between gap-4 max-sm:flex-wrap max-sm:gap-2">
         <div className="lh-chip grid gap-1 px-3 py-2 max-sm:max-w-[42%]">
           <p className="lh-title">{battle.title}</p>
           <Status battle={battle} />
         </div>
         {/* An upright phone has no room beside the map, so the clues get a line of their own. */}
-        <div className="lh-chip order-last w-full px-3 py-1.5 empty:hidden sm:hidden"><Riddle world={world} /></div>
+        <div className="lh-chip order-last w-full px-3 py-1.5 empty:hidden sm:hidden [@media(height<32rem)]:hidden"><Riddle world={world} /></div>
         {boss && isBoss(boss.kind) && (
           <div className="flex w-[min(34rem,48vw)] items-center max-sm:order-last max-sm:w-full">
             <span className="lh-medal relative z-10 -mr-5 size-18 max-lg:size-13">
@@ -69,7 +71,7 @@ export function BattleHud({ battle }: { battle: Battle }) {
                 <div className="lh-blood relative h-6">
                   <Bar className="h-full!" share={hero.hp / hero.maxHp} color={low ? '#ff4a3a' : '#d8402e'} label="Health" />
                   <span className="lh-count inset-0 grid place-items-center text-sm!">
-                    <span>{Math.max(0, Math.ceil(hero.hp))} of {hero.maxHp}{Number.isFinite(c.lives) && <span aria-hidden className="hidden [@media(height<32rem)]:inline">, {c.lives} {c.lives === 1 ? 'revive' : 'revives'}</span>}</span>
+                    <span>{Math.max(0, Math.ceil(hero.hp))} of {hero.maxHp}{Number.isFinite(c.lives) && <span aria-hidden className="lh-brief">, {revives} {revives === 1 ? 'revive' : 'revives'}</span>}</span>
                   </span>
                 </div>
                 <div className="lh-meters mt-2 grid gap-x-4 gap-y-1.5">
@@ -86,8 +88,8 @@ export function BattleHud({ battle }: { battle: Battle }) {
                 </div>
                 </div>
                 {Number.isFinite(c.lives) && (
-                  <p className="mt-1 text-xs text-[var(--lh-soft)] [@media(height<32rem)]:sr-only">
-                    {c.lives} {c.lives === 1 ? 'revive' : 'revives'} left
+                  <p className="lh-below mt-1 text-xs text-[var(--lh-soft)]">
+                    {revives} {revives === 1 ? 'revive' : 'revives'} left
                   </p>
                 )}
               </div>
@@ -111,23 +113,31 @@ export function BattleHud({ battle }: { battle: Battle }) {
   )
 }
 
+/** Each number stays with its picture when a narrow card wraps. */
+function Purse({ world }: { world: World }) {
+  return (['stone', 'ember'] as const).map((kind) => (
+    <span key={kind} className="flex items-center gap-1">
+      <Gem kind={kind} />
+      {num(world.loot[kind])}
+    </span>
+  ))
+}
+
 function Status({ battle }: { battle: Battle }) {
   const { world } = battle
   if (battle.type === 'dungeon') {
     return (
       <>
-      <p className="flex flex-wrap items-center gap-x-3 text-sm">
-        <Gem kind="stone" />
-        {num(world.loot.stone)}
-        <Gem kind="ember" />
-        {num(world.loot.ember)}
-        <span>
+      {/* On a low screen it wraps early: messages stand right beside this card. */}
+      <p className="flex flex-wrap items-center gap-x-3 text-sm [@media(height<32rem)]:max-w-48">
+        <Purse world={world} />
+        <span className="whitespace-nowrap">
           {world.loot.items.length} {world.loot.items.length === 1 ? 'item' : 'items'}
         </span>
         {world.loot.sigils > 0 && (
-          <span className="flex items-center gap-1" title="sigils">
+          <span className="flex items-center gap-1" title={world.loot.sigils === 1 ? 'sigil' : 'sigils'}>
             <Gem kind="sigils" />
-            <span className="sr-only">sigils</span>
+            <span className="sr-only">{world.loot.sigils === 1 ? 'sigil' : 'sigils'}</span>
             {world.loot.sigils}
           </span>
         )}
@@ -139,7 +149,7 @@ function Status({ battle }: { battle: Battle }) {
           </span>
         ))}
       </p>
-      <div className="max-sm:hidden"><Riddle world={world} /></div>
+      <div className="lh-clues max-sm:hidden [@media(height<32rem)]:block"><Riddle world={world} /></div>
       </>
     )
   }
@@ -149,19 +159,16 @@ function Status({ battle }: { battle: Battle }) {
       <p className="flex flex-wrap items-center gap-x-3">
         {/* Stars are a prize for the attacker, so a defence shows none, like its result. */}
         {battle.type === 'raid' && <Stars n={worldStars(world)} size="text-xl" />}
-        <span>{Math.floor(share * 100)}% {battle.type === 'raid' ? 'destroyed' : 'of the hold lost'}</span>
+        <span>{Math.floor(share * 100)}% {battle.type === 'raid' ? 'destroyed' : 'lost'}</span>
       </p>
       <p>{world.started ? `${clock(world.timeLimit - world.time)} left` : 'Not started'}</p>
       {battle.type === 'raid' ? (
-        <p className="flex items-center gap-3">
-          <Gem kind="stone" />
-          {num(world.loot.stone)}
-          <Gem kind="ember" />
-          {num(world.loot.ember)}
+        <p className="flex flex-wrap items-center gap-x-3">
+          <Purse world={world} />
         </p>
       ) : (
         <p>
-          {standing(world, FOE)} {standing(world, FOE) === 1 ? 'raider' : 'raiders'} here, {world.spawns.length} still coming
+          {standing(world, FOE)} {standing(world, FOE) === 1 ? 'raider' : 'raiders'}, {world.spawns.length} to come
         </p>
       )}
     </div>
@@ -169,11 +176,11 @@ function Status({ battle }: { battle: Battle }) {
 }
 
 const HUE_CSS: Record<Hue, string> = { amber: '#ffa030', blue: '#4a9aff', green: '#5ae06a', rose: '#ff5aa8' }
-/** The clues of the maze the hero stands in. */
+/** The clues of the maze the hero stands in. Whoever is down reads the notice instead, which needs the room on a phone. */
 function Riddle({ world }: { world: World }) {
   const d = world.dungeon
   const hero = world.hero
-  if (!d || !hero) return null
+  if (!d || !hero || hero.hp <= 0) return null
   const p = d.puzzles.find((o) => {
     const r = d.rooms[o.room]!
     return hero.x >= r.x && hero.y >= r.y && hero.x < r.x + r.w && hero.y < r.y + r.h
@@ -211,6 +218,7 @@ function Notice({ battle }: { battle: Battle }) {
   if (world.outcome) text = world.outcome === 'lost' ? 'You have fallen' : 'It is over'
   else if (hero && hero.hp <= 0) text = `You are down. Back in ${clock(world.control!.downTimer)}`
   else if (world.dungeon?.portal) text = `The way out is open. Collect the loot and step into the light.${closed ? ` ${closed === 1 ? 'One chest is' : `${closed} chests are`} still closed.` : ''}`
+  else if (battle.type === 'raid' && !world.started && armySpent(world)) text = 'You came alone. The raid begins with the first blow.'
   else if (battle.type === 'raid' && !world.started) text = `Pick a troop and ${touch ? 'tap' : 'click'} the ground, or hold for more. Red ground is too close.`
   else if (battle.type === 'raid' && armySpent(world) && standing(world, PLAYER) === 0 && Object.keys(world.fallen).length) text = 'All troops are gone. Fight on or end the raid.'
   else if (battle.type === 'defence' && world.time < 3) text = 'Here they come. Keep them away from the hall.'
@@ -307,9 +315,9 @@ function Troops({ world }: { world: World }) {
       {kinds.map((kind) => (
         <Button key={kind} disabled={!world.reserve[kind]} aria-pressed={game.troop === kind} onClick={() => game.pickTroop(kind)}>
           <TroopIcon kind={kind} className="lh-face size-11" />
-          <span className="block">{TROOPS[kind].name}</span>
+          <span className="lh-wordy block">{TROOPS[kind].name}</span>
           <span className="block text-sm font-normal text-[var(--lh-soft)]">
-            {world.reserve[kind]} left{!game.touch && `, Shift ${TROOP_KINDS.indexOf(kind) + 1}`}
+            {world.reserve[kind]}<span className="lh-wordy"> left</span>{!game.touch && `, Shift ${TROOP_KINDS.indexOf(kind) + 1}`}
           </span>
         </Button>
       ))}
@@ -358,5 +366,5 @@ function MiniMap({ world }: { world: World }) {
     if (d.portal) dot(d.portal.x, d.portal.y, 1.6, '#ffe2a8')
     dot(world.hero.x, world.hero.y, 1.3, '#ffffff')
   })
-  return <canvas ref={ref} width={168} height={168} className="lh-chip max-sm:size-28 [@media(height<32rem)]:size-28" aria-label="Map. Outlined rooms are unexplored, the red one holds the boss" />
+  return <canvas ref={ref} width={168} height={168} className="lh-map lh-chip max-sm:size-28 [@media(height<32rem)]:size-28" aria-label="Map. Outlined rooms are unexplored, the red one holds the boss" />
 }

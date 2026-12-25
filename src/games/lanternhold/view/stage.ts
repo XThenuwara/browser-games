@@ -119,7 +119,7 @@ export class Stage {
   setLift(share: number) {
     if (share === this.lift) return
     this.lift = share
-    this.resize()
+    this.frameView()
   }
   private density = 0
   private resize() {
@@ -134,6 +134,11 @@ export class Stage {
     this.composer.setPixelRatio(this.renderer.getPixelRatio())
     this.composer.setSize(w, h)
     this.camera.aspect = w / h
+    this.frameView()
+  }
+  private frameView() {
+    const w = Math.max(1, this.host.clientWidth)
+    const h = Math.max(1, this.host.clientHeight)
     this.camera.setViewOffset(w, h, 0, h * this.lift, w, h)
   }
 

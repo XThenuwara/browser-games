@@ -253,7 +253,11 @@ export function createDefence(save: SaveState, seed: number, withHero: boolean):
       addUnit(world, kind, PLAYER, 'guard', post.x, post.y, { hp: scale, damage: scale, level: save.troopLevels[kind] })
     }
   }
-  if (withHero) addHero(world, heroLoadout(save), hall.x + 2, hall.y + hall.h + 1, Infinity)
+  if (withHero) {
+    // Right below the hall, unless something was built there.
+    const post = openGround(world, hall.x + 2, hall.y + hall.h + 1)
+    addHero(world, heroLoadout(save), post.x, post.y, Infinity)
+  }
   world.spawns = raidingParty(hallLevel(save), save.threat, rng)
   return world
 }

@@ -96,6 +96,7 @@ export interface BattleReport {
   /** Missing in reports from before the log told them. */
   sigils?: number
   ores?: Ores
+  reward?: Outcome['reward']
 }
 
 export interface Stats {
@@ -131,6 +132,8 @@ export interface Outcome {
   stone: number
   ember: number
   overflow: number
+  /** What a hold that stood was paid, already counted in `stone` and `ember`. */
+  reward?: Record<ResourceKind, number>
   sigils: number
   xp: number
   levels: number

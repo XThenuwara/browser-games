@@ -202,7 +202,7 @@ export class Game {
   private goals() {
     for (const g of checkGoals(this.save)) {
       this.audio.play('done')
-      const r = Object.entries(g.reward).map(([k, n]) => `${n} ${isOre(k) ? gearTier(ORES.indexOf(k) + 1).name : n === 1 ? k.replace(/s$/, '') : k}`).join(', ')
+      const r = Object.entries(g.reward).map(([k, n]) => `${n.toLocaleString('en')} ${isOre(k) ? gearTier(ORES.indexOf(k) + 1).name : n === 1 ? k.replace(/s$/, '') : k}`).join(', ')
       this.toast(`Goal reached: ${g.text}. Reward: ${r}.`, 'good')
     }
   }
@@ -371,7 +371,7 @@ export class Game {
     const waiting = this.save.buildings.some((b) => b.stored >= 1)
     const got = collectAll(this.save)
     const n = got.stone + got.ember
-    this.act(n > 0 ? { ok: true } : fail(waiting ? 'Your storage is full.' : 'Nothing to collect yet.'), 'coin', `+${got.stone.toLocaleString('en')} stone, +${got.ember.toLocaleString('en')} ember${this.leftOver()}`)
+    this.act(n > 0 ? { ok: true } : fail(waiting ? 'Your storage is full.' : 'Nothing to collect yet.'), 'coin', `${RESOURCES.filter((r) => got[r] > 0).map((r) => `+${got[r].toLocaleString('en')} ${r}`).join(', ')}${this.leftOver()}`)
   }
   /** Why something stayed in the collectors. */
   private leftOver() {
@@ -443,7 +443,7 @@ export class Game {
     for (const item of items) addOres(ores, salvageOres(this.save, item))
     for (const item of items) salvage(this.save, item.id, (n) => (kept += addResource(this.save, 'ember', n)))
     const worth = items.reduce((n, i) => n + salvageValue(i), 0)
-    this.act(items.length ? { ok: true } : fail('Nothing to salvage.'), 'coin', `+${kept} ember${oreText(ores)}${kept < worth ? '. The rest of the ember did not fit in your vaults.' : ''}`)
+    this.act(items.length ? { ok: true } : fail('Nothing to salvage.'), 'coin', `+${kept.toLocaleString('en')} ember${oreText(ores)}${kept < worth ? '. The rest of the ember did not fit in your vaults.' : ''}`)
   }
   craft(slot: Slot) {
     const item = craft(this.save, slot, createRng(newSeed()))
@@ -589,6 +589,8 @@ export class Game {
     this.cut = false
     this.tip = ''
     this.panel = this.placing = this.selected = this.troop = null
+    // News from the hold would cover what the fight has to say. Warnings stay, they may be about the save.
+    this.toasts = this.toasts.filter((t) => t.tone === 'bad')
     this.endDelay = this.rest = this.deployWait = 0
     this.aimless = false
     this.stage.freshPlace(true)
@@ -749,7 +751,8 @@ export class Game {
     this.audio.play('click')
     this.outcome = null
     this.cut = false
-    this.notify()
+    // A fight the page cut short may have reached a goal that nobody has paid yet.
+    this.changed()
   }
   /** Called by the link out of the game, just before the address changes. */
   letGo() {
@@ -834,7 +837,7 @@ export class Game {
     this.tickHold()
     this.ageToasts(dt)
     this.audio.tick()
-    this.stage.setLift(this.battle && this.touch ? 0.06 : 0)
+    this.liftView(dt)
     if (this.battle && this.view) this.battleFrame(this.battle, this.view, dt)
     else if (this.base) {
       const m = this.input.move()
@@ -910,6 +913,17 @@ export class Game {
       this.audio.play('deny')
       this.toast('Troops cannot land there. Pick open ground that is not red.', 'bad')
     }
+  }
+
+  private lift = 0
+  /** Keeps what matters clear of the controls below, and on an upright phone of the goal card above. */
+  private liftView(dt: number) {
+    const card = !this.battle && !this.placing && !this.panel && this.selected === null && innerWidth < 640
+    const want = card ? (innerHeight < 704 ? -0.21 : -0.08) : this.battle && this.touch ? 0.06 : 0
+    const left = want - this.lift
+    // In a fight the aim must be right from the first frame; in the hold a jump would only confuse.
+    this.lift = this.battle || Math.abs(left) < 0.002 ? want : this.lift + left * (1 - Math.exp(-dt * 10))
+    this.stage.setLift(this.lift)
   }
 
   private panBy(x: number, y: number) {

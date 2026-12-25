@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { PANELS } from '../game'
 import { BUILDINGS, buildingCost, buildingHp, buildingTime, campHousing, collectorHold, collectorOf, collectorRate, hallCap, vaultCap, vaultOf, weaponDamage } from '../rules/buildings'
-import { WARNING } from '../rules/campaign'
+import { raidersNear } from '../rules/campaign'
 import { bestCraft, craftPower } from '../rules/army'
 import { COMPANION_HOUSING } from '../rules/dungeon'
-import { attacksEnabled, busyBuilders, canCancelWork, canUpgrade, capacity, countOf, housingMax, housingUsed, hurryCost, missing, totalBuilders, wallPlan, wallRow } from '../rules/economy'
+import { busyBuilders, canCancelWork, canUpgrade, capacity, countOf, housingMax, housingUsed, hurryCost, missing, totalBuilders, wallPlan, wallRow } from '../rules/economy'
 import { GOALS, type Goal } from '../rules/goals'
 import { betterInBag, forgePowerCap, MAX_HERO_LEVEL, RARITIES, xpForNext } from '../rules/items'
 import { gearTier, MAX_GEAR_TIER } from '../rules/tiers'
@@ -12,7 +12,7 @@ import type { Building } from '../rules/types'
 import { DUNGEONS, MAX_TIER, TROOP_KINDS, TROOPS } from '../rules/units'
 import { RECIPES } from '../rules/workbench'
 import { useGame } from './context'
-import { Bar, Button, clock, Gem, num, Price, Raiders, useSettled, Why } from './kit'
+import { Bar, Button, clock, Gem, num, Price, Raiders, useReveal, useSettled, Why } from './kit'
 import { CraftPanel, HeroPanel, OreChip, UpgradeHelp } from './gear'
 import { BuildingIcon, SignIcon, type Sign } from './icons'
 import { ArmyPanel, BuildPanel, DefencePanel, DungeonPanel, RaidPanel } from './panels'
@@ -33,7 +33,7 @@ export function HoldHud() {
   const selected = save.buildings.find((b) => b.id === game.selected)
   const goal = GOALS[save.goal]
   const better = betterInBag(save)
-  const warned = attacksEnabled(save) && save.nextAttack <= WARNING
+  const warned = raidersNear(save)
   const close = () => game.openPanel(panel)
   return (
     <>
@@ -55,7 +55,7 @@ export function HoldHud() {
           })}
           <div className="lh-gauge" title="Sigils come from bosses and raids. They raise the hall and hurry builders.">
             <Medal of="sigils" />
-            <span>{num(save.sigils)}<small className="lh-long pl-1"> sigils</small></span>
+            <span>{num(save.sigils)}<small className="lh-long pl-1"> {save.sigils === 1 ? 'sigil' : 'sigils'}</small></span>
           </div>
           <OreChip save={save} />
           <div className="lh-gauge lh-spare max-sm:order-1" title="Builders free">
@@ -307,6 +307,8 @@ function SelectionCard({ b }: { b: Building }) {
   const next = facts(b, level + 1)
   const cost = buildingCost(b.kind, b.level + 1)
   const [stop, setStop] = useState(false)
+  // In the middle: the buttons that stay at the lower edge would cover it.
+  const question = useReveal('center')
   // Upgrade and Finish now take turns in one place, and a wall offers its next, dearer level at once.
   const settled = useSettled(`${b.level}${b.work === null}`)
   const hurry = missing(save, { sigils: b.work === null ? 0 : hurryCost(b.work) })
@@ -353,7 +355,7 @@ function SelectionCard({ b }: { b: Building }) {
             <Why result={hurry} />
             {collectorOf(b.kind) && b.level > 0 && <p className="text-sm text-[var(--lh-soft)]">It makes nothing until the work is done.</p>}
             {stop ? (
-              <div className="grid gap-2 rounded-xl border border-[#d0645c] p-3 text-sm" role="alert">
+              <div ref={question.ref} className="grid gap-2 rounded-xl border border-[#d0645c] p-3 text-sm" role="alert">
                 <p>The price comes back in full, the time does not.</p>
                 <Why result={cancel} />
                 <div className="flex gap-2">
@@ -371,7 +373,7 @@ function SelectionCard({ b }: { b: Building }) {
                 </div>
               </div>
             ) : (
-              <Button onClick={() => setStop(true)}>{b.level ? 'Cancel the upgrade' : 'Cancel the building'}</Button>
+              <Button onClick={() => { setStop(true); question.reveal() }}>{b.level ? 'Cancel the upgrade' : 'Cancel the building'}</Button>
             )}
           </>
         ) : max ? (

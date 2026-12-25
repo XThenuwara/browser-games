@@ -14,6 +14,8 @@ export { armySpent }
 const ATTACK_EVERY = 1200
 /** Raiders announce themselves this many seconds ahead. */
 export const WARNING = 90
+/** The raiders are announced and will be here any moment. */
+export const raidersNear = (s: SaveState) => attacksEnabled(s) && s.nextAttack <= WARNING
 /** After an absence at most one attack is played, and the next one never comes at once. */
 export const SHIELD = 600
 
@@ -144,9 +146,11 @@ export function finishDefence(save: SaveState, world: World, now: number): Outco
   save.resources.stone -= loss.stone
   save.resources.ember -= loss.ember
   const reward = held ? defenceReward(save) : 0
-  out.stone = addResource(save, 'stone', reward) - loss.stone
-  out.ember = addResource(save, 'ember', reward) - loss.ember
-  out.overflow = Math.max(0, reward * 2 - (out.stone + loss.stone) - (out.ember + loss.ember))
+  const paid = { stone: addResource(save, 'stone', reward), ember: addResource(save, 'ember', reward) }
+  if (held) out.reward = paid
+  out.stone = paid.stone - loss.stone
+  out.ember = paid.ember - loss.ember
+  out.overflow = Math.max(0, reward * 2 - paid.stone - paid.ember)
   if (world.hero) {
     out.xp = Math.round((8 + world.kills * 2) * 1.4 ** (hallLevel(save) - 1))
     out.levels = gainXp(save, out.xp)
@@ -157,7 +161,7 @@ export function finishDefence(save: SaveState, world: World, now: number): Outco
   if (held) save.stats.defencesHeld++
   out.report = report(save, {
     type: 'defence', title: 'Raiders at the walls', stars: score.stars, destruction: score.destruction, stone: out.stone, ember: out.ember,
-    heroPresent: !!world.hero,
+    heroPresent: !!world.hero, ...(held && { reward: paid }),
   }, now)
   return out
 }

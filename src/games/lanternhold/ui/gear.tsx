@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { CraftTab } from '../game'
 import { bestCraft, canCraft, canTemper, craftCost, craftPower, temperCost } from '../rules/army'
 import { busyBuilders, capacity, hallLevel, levelOf, missing, RESOURCES, totalBuilders } from '../rules/economy'
@@ -12,7 +12,7 @@ import { DUNGEONS, TIERS } from '../rules/units'
 import { benchLevel, canMake, canRaise, makeCost, makeRarity, raiseCost, raised, RECIPES, sample, SMELT, smeltFor, smeltMax } from '../rules/workbench'
 import { useGame } from './context'
 import { ItemIcon, SignIcon } from './icons'
-import { Button, clock, Head, Note, num, Panel, Price, Tabs, Twice, useSettled, useSure, Why } from './kit'
+import { Button, clock, Head, Note, num, Panel, Price, Tabs, Twice, useReveal, useSettled, useSure, Why } from './kit'
 
 type Close = { onClose: () => void }
 
@@ -105,13 +105,6 @@ function ItemTile({ item, save, picked, found, onPick }: { item: Item; save: Sav
 }
 const Legend = () => <p className="mt-2 text-sm text-[var(--lh-soft)]">Gold corner: you wear it. Gold ring: it comes along. Green corner: better than what you wear.</p>
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-[repeat(auto-fill,minmax(3.6rem,1fr))] gap-2">{children}</div>
-
-/** A detail that comes into view when something is picked further down. */
-function useReveal() {
-  const ref = useRef<HTMLDivElement>(null)
-  // After React has drawn the new detail.
-  return { ref, reveal: () => window.setTimeout(() => ref.current?.scrollIntoView?.({ block: 'nearest' })) }
-}
 
 function SalvageButton({ item }: { item: Item }) {
   const game = useGame()
@@ -235,7 +228,7 @@ export function HeroPanel({ onClose }: Close) {
         Bag <span className="font-normal text-[var(--lh-soft)]">{save.hero.bag.length} of {BAG_LIMIT}</span>
       </Head>
       {(gains.ember! > room || bag.some((i) => salvageValue(i) > room)) && <Note bad>{room ? `Your ember storage has room for ${num(room)} more.` : 'Your ember storage is full.'} What salvage pays above that is lost.</Note>}
-      {!bag.length && <p className="text-sm text-[var(--lh-soft)]">Nothing spare. Elites, chests and bosses drop gear.</p>}
+      {!bag.length && <p className="text-sm text-[var(--lh-soft)]">Only what you wear. Elites, chests and bosses drop gear.</p>}
       <Grid>
         {bag.map((i) => (
           <ItemTile key={i.id} item={i} save={save} picked={item?.id === i.id} found={game.finds.has(i.id)} onPick={() => pick(i.id)} />
@@ -520,6 +513,7 @@ function Forge() {
   const [made, setMade] = useState<string | null>(null)
   const [picked, setPicked] = useState<string | null>(game.craftItem)
   const { ref, reveal } = useReveal()
+  const forged = useReveal()
   // Each temper puts the next, dearer one in the same place.
   const settled = useSettled(save.hero.bag.map((i) => i.power).join())
   const forge = levelOf(save, 'forge')
@@ -540,7 +534,7 @@ function Forge() {
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         {SLOTS.map((slot) => (
-          <Button key={slot} main disabled={!ok.ok} onClick={() => setMade(game.craft(slot)?.id ?? null)}>
+          <Button key={slot} main disabled={!ok.ok} onClick={() => { setMade(game.craft(slot)?.id ?? null); forged.reveal() }}>
             {SLOT_NAMES[slot]}
           </Button>
         ))}
@@ -550,7 +544,7 @@ function Forge() {
         <BagButton />
       </div>
       {fresh && (
-        <div className="mt-3">
+        <div ref={forged.ref} className="mt-3">
           <ItemCard item={fresh} than={equippedItem(save, fresh.slot)}>
             <Button main onClick={() => game.equip(fresh.id)} aria-label={`Equip ${itemName(fresh)}`}>
               Equip

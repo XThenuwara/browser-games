@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { hurtUnit, idleInput, SOLID, step, type World } from '../rules/battle'
 import { finishDungeon, takeTroops } from '../rules/campaign'
 import { createDungeon } from '../rules/dungeon'
-import { createDefence } from '../rules/raid'
+import { campaignBase, createDefence, createRaid } from '../rules/raid'
 import { newGame } from '../rules/state'
 
 const run = (w: World, seconds: number, input = idleInput()) => {
@@ -87,4 +87,32 @@ it('burns end when the hero falls', () => {
   hurtUnit(w, w.hero!, 1e6)
   run(w, 5)
   expect(w.hero!.hp).toBeCloseTo(w.hero!.maxHp * 0.7)
+})
+
+it('the hero defends from open ground, also with a building right below the hall', () => {
+  const s = newGame(0)
+  s.buildings = s.buildings.filter((b) => b.kind !== 'hut')
+  s.buildings.push({ id: s.nextId++, kind: 'stonevault', level: 1, x: 12, y: 15, work: null, stored: 0 })
+  const w = createDefence(s, 3, true)
+  const hero = w.hero!
+  expect(w.structures[w.occ[Math.floor(hero.y) * w.w + Math.floor(hero.x)]!]).toBeUndefined()
+  // Whoever stands up again does so there.
+  expect([hero.homeX, hero.homeY]).toEqual([hero.x, hero.y])
+})
+
+it('a raid begins with the first blow between hero and guards, and its time only runs from then on', () => {
+  const s = newGame(0)
+  const w = createRaid(s, campaignBase(s, 0), 3)
+  const limit = w.timeLimit
+  step(w, { ...idleInput(), melee: true })
+  run(w, 5)
+  // A swing at nothing starts nothing, but it must come to its end on the screen.
+  expect(w.started).toBe(false)
+  expect(w.timeLimit - w.time).toBeCloseTo(limit)
+  expect(w.time - w.hero!.attackAt).toBeGreaterThan(4)
+  hurtUnit(w, w.units.find((u) => u.role === 'guard')!, 1, w.hero)
+  expect(w.started).toBe(true)
+  const left = w.timeLimit - w.time
+  run(w, 2)
+  expect(left - (w.timeLimit - w.time)).toBeCloseTo(2)
 })

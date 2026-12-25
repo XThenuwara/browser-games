@@ -11,7 +11,7 @@ import { gearTier, hasTier } from '../rules/tiers'
 import { useGame } from './context'
 import { oresIn } from './gear'
 import { ItemIcon } from './icons'
-import { Button, clock, Dialog, Gem, download, Note, num, Price, Stars, Twice } from './kit'
+import { Button, clock, Dialog, Foot, Gem, download, Note, num, paidAndLost, Price, Stars, Twice } from './kit'
 
 const BREWS = `Fury: hits 40% harder. Ward: half the damage. Haste: a third faster. Gleam: light comes back sooner. Each lasts ${DRAUGHTS.fury.time} seconds`
 const MAGIC = `Lance bursts (${SPELLS.lance.light} light), Rime freezes (${SPELLS.rime.light}), Storm hits up to five (${SPELLS.storm.light})`
@@ -128,7 +128,7 @@ export function Intro() {
   return (
     <Dialog key={step} title={s.title} wide={s.wide}>
       <div className="mt-3 grid gap-3">{s.body}</div>
-      <div className="lh-foot -mx-6 mt-3 -mb-6 flex items-center justify-between gap-3 rounded-b-[1.2rem] px-6 pt-3 pb-6">
+      <Foot className="items-center justify-between gap-3">
         <span className="text-sm text-[var(--lh-soft)]">
           {step + 1} of {STEPS.length}
         </span>
@@ -139,7 +139,7 @@ export function Intro() {
             {!last ? 'Next' : game.save.introSeen ? 'Done' : 'Begin'}
           </Button>
         </div>
-      </div>
+      </Foot>
     </Dialog>
   )
 }
@@ -174,6 +174,15 @@ function Replace({ label, keep, onConfirm, onCancel }: { label: string; keep: st
       <Button onClick={onCancel}>{keep}</Button>
     </div>
   )
+}
+
+/** The menu is often longer than the screen, and this stands at its end, behind the buttons that stay in sight. */
+function Problem({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'center' })
+  }, [])
+  return <p ref={ref} role="alert" className="mt-2 text-sm text-[#ffb09a]">{text}</p>
 }
 
 function SaveFile() {
@@ -214,7 +223,7 @@ function SaveFile() {
             <Button onClick={() => download(previous.text)}>Save the unreadable copy to a file</Button>
           ))}
       </div>
-      {problem && <p role="alert" className="mt-2 text-sm text-[#ffb09a]">{problem}</p>}
+      {problem && <Problem key={problem} text={problem} />}
       {found && (
         <div className="mt-3 rounded-xl border border-[#d0645c] p-4" role="alert">
           <p>
@@ -284,7 +293,7 @@ export function PauseMenu() {
         </div>
       ) : (
         // Stays in sight where the menu is longer than the screen: a phone pauses often.
-        <div className="lh-foot -mx-6 mt-3 -mb-6 flex flex-wrap gap-2 rounded-b-[1.2rem] px-6 pt-3 pb-6">
+        <Foot className="flex-wrap gap-2">
           <Button main onClick={() => game.setPaused(false)}>
             Continue
           </Button>
@@ -314,7 +323,7 @@ export function PauseMenu() {
               Reset save
             </Button>
           )}
-        </div>
+        </Foot>
       )}
     </Dialog>
   )
@@ -330,6 +339,7 @@ export function OutcomeDialog() {
   // A won run may have opened the next one, and a scouted hold cannot be raided twice.
   const next = o.report?.type === 'raid' ? 'raids' : o.won && game.again?.type === 'dungeon' ? 'dungeons' : null
   const [replaced, setReplaced] = useState<number | null>(null)
+  const paid = paidAndLost(o)
   const lost = fallen.reduce((n, [, count]) => n + count, 0)
   const price = fallen.reduce((n, [k, count]) => n + (trainingCost(game.save, k).ember ?? 0) * count, 0)
   return (
@@ -342,6 +352,7 @@ export function OutcomeDialog() {
           {Math.round((o.destruction ?? 0) * 100)}% {recovers ? 'of the hold was destroyed. Everything is repaired.' : 'destroyed'}
         </p>
       )}
+      {paid && <p className="mt-3 text-[var(--lh-soft)]">{paid}</p>}
       <ul className="mt-4 grid gap-1.5">
         <li className="flex items-center gap-2">
           <Gem kind="stone" /> {signed(o.stone)} stone
@@ -400,7 +411,7 @@ export function OutcomeDialog() {
           {replaced !== null ? (replaced ? `${replaced} of ${lost} in training` : 'No room or not enough ember') : <>Train them again <Price cost={{ ember: price }} save={game.save} /></>}
         </Button>
       )}
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
+      <Foot className="flex-wrap justify-end gap-2">
         {next && (
           <Button
             onClick={() => {
@@ -425,7 +436,7 @@ export function OutcomeDialog() {
         <Button main onClick={() => game.closeOutcome()}>
           Back to the hold
         </Button>
-      </div>
+      </Foot>
     </Dialog>
   )
 }
@@ -454,13 +465,13 @@ export function WelcomeDialog() {
         <div className="mt-4 rounded-xl border border-[#ff9a7a] bg-[var(--lh-raise)] p-3">
           <p className="font-semibold">{w.attack.won ? 'Raiders came and were beaten back.' : 'Raiders broke into the hold.'}</p>
           <p className="text-sm text-[var(--lh-soft)]">
-            {Math.round((w.attack.destruction ?? 0) * 100)}% destroyed, {signed(w.attack.stone)} stone, {signed(w.attack.ember)} ember.
+            {Math.round((w.attack.destruction ?? 0) * 100)}% destroyed, {signed(w.attack.stone)} stone, {signed(w.attack.ember)} ember. {paidAndLost(w.attack)}
             {w.attack.overflow > 0 && ` ${num(w.attack.overflow)} did not fit in your vaults and was lost.`}
             {!w.attack.won && ' Towers near the vaults and a closed wall help.'}
           </p>
         </div>
       )}
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
+      <Foot className="flex-wrap justify-end gap-2">
         <Button main={!waiting} onClick={() => game.closeWelcome()}>
           To the hold
         </Button>
@@ -475,7 +486,7 @@ export function WelcomeDialog() {
             Collect everything
           </Button>
         )}
-      </div>
+      </Foot>
     </Dialog>
   )
 }

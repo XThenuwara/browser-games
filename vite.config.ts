@@ -20,5 +20,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     maxWorkers: 2,
+    // Building whole 3D scenes takes over 5 s while other work keeps the computer busy.
+    testTimeout: 30_000,
   },
 })

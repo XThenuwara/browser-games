@@ -136,6 +136,27 @@ describe('coming back', () => {
     expect(s.nextAttack).toBe(SHIELD)
     expect(s.resources.stone).toBeGreaterThan(0)
   })
+  it('refuses a building without a proper number, which would leave every later one without', () => {
+    for (const id of [undefined, null, '5', 1.5, -1]) {
+      const s = newGame(0)
+      s.buildings.at(-1)!.id = id as never
+      expect(() => parse(serialize(s)), String(id)).toThrow('save is damaged')
+    }
+  })
+  it('the log keeps what a defence was paid, and a damaged entry costs nobody the hold', () => {
+    const s = newGame(0)
+    s.stats.dungeonsCleared = 1
+    const { attack } = applyAbsence(s, HOUR * 24, 11)
+    expect(s.reports[0]!.reward).toEqual(attack!.reward)
+    s.reports[0]!.reward = { stone: 300, ember: 250 }
+    expect(parse(serialize(s)).reports[0]!.reward).toEqual({ stone: 300, ember: 250 })
+    for (const wrong of [null, 5, {}, { stone: 'many', ember: 1 }]) {
+      s.reports[0]!.reward = wrong as never
+      const back = parse(serialize(s))
+      expect(back.reports).toHaveLength(1)
+      expect(back.reports[0]).not.toHaveProperty('reward')
+    }
+  })
 })
 
 it('a file with a broken list is refused instead of breaking the screens', () => {

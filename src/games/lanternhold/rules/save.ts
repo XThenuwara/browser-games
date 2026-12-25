@@ -70,7 +70,7 @@ function sound(s: SaveState): boolean {
   return (
     [s.savedAt, s.nextId, s.sigils, s.goal, s.threat, s.scoutSeed].every((n) => count(n, Number.MAX_SAFE_INTEGER)) && Number.isFinite(s.nextAttack) &&
     ids.size === s.buildings.length && s.buildings.filter((b) => b.kind === 'hall' && b.level > 0).length === 1 &&
-    s.buildings.every((b) => b.kind in BUILDINGS && whole(b.level, BUILDINGS[b.kind].maxLevel) && whole(b.x, GRID - BUILDINGS[b.kind].size) && whole(b.y, GRID - BUILDINGS[b.kind].size) && (b.work === null || count(b.work, 1e9)) && count(b.stored, 1e9)) &&
+    s.buildings.every((b) => b.kind in BUILDINGS && whole(b.id, Number.MAX_SAFE_INTEGER) && whole(b.level, BUILDINGS[b.kind].maxLevel) && whole(b.x, GRID - BUILDINGS[b.kind].size) && whole(b.y, GRID - BUILDINGS[b.kind].size) && (b.work === null || count(b.work, 1e9)) && count(b.stored, 1e9)) &&
     every(s.resources, (n) => count(n, 1e12)) && every(s.ores, (n) => whole(n, 1e9)) && every(s.army, (n) => whole(n, 1e6)) && every(s.marching, (n) => whole(n, 1e6)) && every(s.troopLevels, (n) => whole(n, 5) && n !== 0) &&
     every(s.dungeons, (n) => whole(n, MAX_TIER)) && every(s.stats, (n) => count(n, Number.MAX_SAFE_INTEGER)) &&
     s.training.every((j) => j.kind in TROOPS && count(j.remaining, 1e9) && count(j.paid, 1e9)) &&
@@ -99,6 +99,7 @@ export function parse(text: string): SaveState {
   save.nextId = Math.max(save.nextId, ...save.buildings.map((b) => b.id + 1))
   save.hero.bag = save.hero.bag.filter((item, i, bag) => bag.findIndex((o) => o.id === item.id) === i)
   for (const item of save.hero.bag) if (item.along !== true || (item.slot !== 'blade' && item.slot !== 'bow')) delete item.along
+  for (const r of save.reports) if (r.reward !== undefined && !(count(r.reward?.stone) && count(r.reward.ember))) delete r.reward
   for (const slot of SLOTS) if (save.hero.bag.find((i) => i.id === save.hero.equipped[slot])?.slot !== slot) save.hero.equipped[slot] = null
   return save
 }

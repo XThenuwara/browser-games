@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 
+/** Where the view was moved to last, as a share of its height. */
+export const viewSeen = { lift: 0 }
+
 /** The stage without WebGL. `pointer` is where the mouse touches the ground. */
 export const stubStage = (pointer: { x: number; y: number }) =>
   class Stage {
@@ -16,7 +19,9 @@ export const stubStage = (pointer: { x: number; y: number }) =>
     freshPlace() {}
     setGlow() {}
     setMist() {}
-    setLift() {}
+    setLift(share: number) {
+      viewSeen.lift = share
+    }
     heroLight() {}
     shake() {}
     spark() {}
