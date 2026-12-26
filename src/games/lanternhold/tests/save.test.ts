@@ -1,10 +1,14 @@
-import { heroLoadout } from '../rules/items'
+import { heroLoadout, ITEM_BASES, MAX_POWER, SLOTS } from '../rules/items'
+import { GOALS } from '../rules/goals'
 import { describe, expect, it } from 'vitest'
 import { applyAbsence, recallTroops, returnTroops, SHIELD, takeTroops } from '../rules/campaign'
+import { BUILDING_KINDS, BUILDINGS, GRID, vaultCap } from '../rules/buildings'
 import { createDungeon } from '../rules/dungeon'
 import { build } from '../rules/economy'
 import { BACKUP_KEY, load, migrate, parse, SAVE_KEY, serialize, store } from '../rules/save'
 import { newGame, SAVE_VERSION } from '../rules/state'
+import { MAX_GEAR_TIER } from '../rules/tiers'
+import { MAX_TIER, TROOP_KINDS } from '../rules/units'
 
 const HOUR = 3600_000
 
@@ -16,6 +20,20 @@ describe('saving', () => {
     expect(load(localStorage)).toEqual({ save: s, problem: null })
     // Only time that was played through moves the clock.
     expect(s.savedAt).toBe(1000)
+  })
+  it('a hold that has reached the top of everything still loads', () => {
+    const s = newGame(1000)
+    s.buildings = BUILDING_KINDS.flatMap((kind) => Array.from({ length: BUILDINGS[kind].limit.at(-1)! }, () => ({ kind, level: BUILDINGS[kind].maxLevel, x: 0, y: GRID - BUILDINGS[kind].size, work: null, stored: 0 })))
+      .map((b) => ({ ...b, id: s.nextId++ }))
+    s.resources = { stone: vaultCap(5) * 9, ember: vaultCap(5) * 9 }
+    s.goal = GOALS.length
+    s.campaign = s.campaign.map(() => 3)
+    for (const kind of TROOP_KINDS) s.troopLevels[kind] = 5
+    for (const id of Object.keys(s.dungeons) as (keyof typeof s.dungeons)[]) s.dungeons[id] = MAX_TIER
+    s.hero.level = 200
+    s.hero.bag = Object.entries(ITEM_BASES).map(([base, { slot }]) => ({ id: base, base, slot, rarity: 'mythic', power: MAX_POWER, tier: slot === 'relic' ? 1 : MAX_GEAR_TIER, perks: [] }))
+    for (const slot of SLOTS) s.hero.equipped[slot] = s.hero.bag.find((i) => i.slot === slot)!.id
+    expect(parse(serialize(s))).toEqual(s)
   })
   it('keeps chosen weapons, and drops the mark where it means nothing', () => {
     const s = newGame(1000)
