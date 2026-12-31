@@ -18,10 +18,12 @@ export function readJournal(): Journal {
   }
 }
 
+/** False if this browser keeps nothing. */
 export function writeJournal(j: Journal) {
   try {
     localStorage.setItem(KEY, JSON.stringify(j))
+    return true
   } catch {
-    // A browser that keeps nothing still plays.
+    return false
   }
 }

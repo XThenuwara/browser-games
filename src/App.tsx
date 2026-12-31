@@ -4,7 +4,7 @@ import { LEAVE } from './leave'
 const Lanternhold = lazy(() => import('./games/lanternhold/ui/Lanternhold'))
 const WrongWayPenguin = lazy(() => import('./games/wrong-way-penguin/ui/WrongWayPenguin'))
 
-/** The address after # picks the game, so any static host and any base path works. */
+/** The address after # picks a game of this app, so any static host and any base path works. */
 const GAMES = [
   {
     path: '#/lanternhold',
@@ -17,6 +17,13 @@ const GAMES = [
     name: 'Wrong Way, Penguin',
     text: 'Go back fishing or home to the camp? Halfway across the ice a penguin loses its way and sets off for the mountains, 70 km inland.',
     needs: 'Keyboard, or a touch screen',
+  },
+  {
+    // A page of its own, not part of this app.
+    path: `${import.meta.env.BASE_URL}falldown/index.html`,
+    name: 'Falldown',
+    text: 'Drive a robo cart that turns into a boat, a drone and a jet down a giant spiral trail in the sky. Help the people on the road or rob them: it decides how the journey ends.',
+    needs: 'Keyboard and mouse, or a touch screen. Needs a connection to start',
   },
 ]
 

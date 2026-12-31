@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 import { readJournal } from '../rules/journal'
+import { lane } from '../rules/land'
 import { BRIDGE, TREK } from '../rules/track'
 import { SOULS } from '../rules/souls'
-import { choose, getUp, help, LEAP, newWorld, SHORE, startTrek, step, take, type Goal } from '../rules/world'
+import { choose, getUp, help, LEAP, newWorld, RESTED, SHORE, sideOf, startTrek, step, take, type Goal } from '../rules/world'
 import { DT, idle, run } from './bots'
 
 test.each<Goal>(['sea', 'camp'])('whoever sets out for the %s and does nothing ends up walking to the mountains', (goal) => {
@@ -81,4 +82,26 @@ test('the pass ends the way', () => {
 test.each(['nonsense', 'null', '{"found":"sea","bestKm":"far"}'])('a damaged journal (%s) starts empty', (raw) => {
   localStorage.setItem('wrong-way-penguin', raw)
   expect(readJournal()).toEqual({ found: [], bestKm: 0, muted: false })
+})
+
+test('the hint names the side on which somebody is once the penguin gets there along the flags', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const w = newWorld(seed)
+    startTrek(w)
+    for (const s of w.track.souls) {
+      w.routes = s.via === 'ridge' ? ['ridge'] : []
+      const there = s.e < lane(s.n, w.routes) ? 'left' : 'right'
+      Object.assign(w, { n: s.n - 42, e: lane(s.n - 42, w.routes) })
+      expect(sideOf(w, s)).toBe(there)
+    }
+  }
+})
+
+test('getting up starts rested and with nothing left over from before', () => {
+  const w = newWorld(4)
+  startTrek(w)
+  Object.assign(w, { routes: ['lake'], n: 450, mark: 400, zone: 'storm', strength: 0.001, busy: 2, breath: 5 })
+  step(w, idle(), DT)
+  getUp(w)
+  expect(w).toMatchObject({ strength: RESTED, busy: 0, breath: 0 })
 })

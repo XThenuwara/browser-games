@@ -1,8 +1,9 @@
+import { LEAVE } from '../../leave'
 import { KM } from './rules/track'
-import { readJournal, writeJournal, type Journal } from './rules/journal'
+import { ENDINGS, readJournal, writeJournal, type Journal } from './rules/journal'
 import type { Route } from './rules/land'
 import { alongWay, SOULS } from './rules/souls'
-import { choose, choosePath, forkAt, getUp, help, honk, kmWalked, newWorld, startTrek, step, take, type Goal, type Happening, type World } from './rules/world'
+import { choose, choosePath, forkAt, getUp, help, honk, kmWalked, newWorld, sideOf, startTrek, step, stopStamping, take, type Goal, type Happening, type World } from './rules/world'
 import { Sound } from './view/audio'
 import { BUGLE, Stage } from './view/stage'
 
@@ -34,6 +35,10 @@ export class Game {
   world: World
   journal: Journal = readJournal()
   paused = false
+  /** The browser took the graphics away. They usually come back by themselves. */
+  interrupted = false
+  /** False once this browser refused to keep an ending. */
+  kept = true
   caption = ''
   /** Goes up whenever the screen has something new to show. */
   version = 0
@@ -50,16 +55,21 @@ export class Game {
   private touch = { left: false, right: false, slide: false }
   private listeners = new Set<() => void>()
   private sound = new Sound()
+  private host: HTMLElement
   private stage: Stage
 
   constructor(host: HTMLElement, seed = Math.floor(Math.random() * 1e9)) {
     this.world = newWorld(seed)
+    this.host = host
     this.stage = new Stage(host)
     this.sound.mute(this.journal.muted)
     window.addEventListener('keydown', this.down)
     window.addEventListener('keyup', this.up)
     window.addEventListener('blur', this.away)
     document.addEventListener('visibilitychange', this.away)
+    window.addEventListener('pagehide', this.keepWalk)
+    window.addEventListener(LEAVE, this.leaving)
+    host.addEventListener('webglcontextlost', this.lost, true)
     this.raf = requestAnimationFrame(this.frame)
   }
 
@@ -106,9 +116,16 @@ export class Game {
     this.sound.play('help')
     this.say(SOULS[s.id].thanks, 5)
   }
+  get canHonk() {
+    return this.world.phase === 'trek' && this.world.n >= BUGLE && this.world.breath <= 0
+  }
   honk() {
-    if (this.world.phase !== 'trek' || this.world.n < BUGLE || !honk(this.world)) return
-    this.sound.honk()
+    if (this.canHonk && honk(this.world)) this.sound.honk()
+    // Said only where it does not push away something more important.
+    else if (this.world.phase === 'trek' && !this.caption) this.say(this.world.n < BUGLE ? 'Nobody here has a horn yet.' : 'Bugle is out of breath.', 1.5)
+  }
+  stopStamping() {
+    if (stopStamping(this.world)) this.tell()
   }
   take() {
     const s = take(this.world)
@@ -130,11 +147,14 @@ export class Game {
     this.say(from === 'sea' ? 'A full belly, and the wrong way again.' : 'Warm feathers, and the wrong way again.', 5)
   }
   getUp() {
+    const ways = this.world.routes.length
     getUp(this.world)
     this.stage.jump()
-    this.say('Up again. The same way.', 4)
+    this.say(this.world.routes.length < ways ? 'Up again. The trail splits ahead of you once more.' : 'Up again. The same way.', 4)
   }
   again() {
+    this.keepWalk()
+    if (this.paused) this.pause(false)
     this.world = newWorld(Math.floor(Math.random() * 1e9))
     this.people = this.met = false
     this.caption = ''
@@ -144,18 +164,45 @@ export class Game {
   pause(on: boolean) {
     if (on && !this.playing) return
     this.paused = on
+    if (!on) this.interrupted = false
     this.letGo()
     this.sound.mute(on || this.journal.muted)
     this.tell()
   }
   toggleSound() {
-    this.journal = { ...this.journal, muted: !this.journal.muted }
+    this.keep({ muted: !this.journal.muted })
     this.sound.mute(this.journal.muted || this.paused)
-    writeJournal(this.journal)
     this.tell()
   }
   hold(what: keyof Game['touch'], on: boolean) {
     this.touch[what] = on
+  }
+
+  /** Adds to what is kept. Another tab may have found an ending in the meantime. */
+  private keep(more: Partial<Journal>) {
+    const all = [this.journal, readJournal(), more]
+    this.journal = {
+      muted: more.muted ?? this.journal.muted,
+      found: ENDINGS.filter((e) => all.some((j) => j.found?.includes(e))),
+      bestKm: Math.max(...all.map((j) => j.bestKm ?? 0)),
+    }
+    this.kept = writeJournal(this.journal)
+  }
+  /** A walk that is broken off counts as far as it came. */
+  private keepWalk = () => {
+    if (this.world.phase === 'trek') this.keep({ bestKm: kmWalked(this.world) })
+  }
+  /** Back or "All games" in the middle of the trek stops first. The second time it leaves. */
+  private leaving = (e: Event) => {
+    if (this.world.phase !== 'trek' || this.paused) return
+    e.preventDefault()
+    this.pause(true)
+  }
+  private lost = () => {
+    if (this.playing) {
+      this.interrupted = true
+      this.pause(true)
+    } else this.say('The graphics were interrupted. If the picture does not come back, reload the page.', 12)
   }
 
   private letGo() {
@@ -169,7 +216,13 @@ export class Game {
   }
 
   private down = (e: KeyboardEvent) => {
-    if (!this.playing || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (this.world.phase === 'choice' && !e.repeat && (LEFT.includes(e.code) || RIGHT.includes(e.code))) {
+      e.preventDefault()
+      this.choose(LEFT.includes(e.code) ? 'sea' : 'camp')
+      return
+    }
+    if (!this.playing) return
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (!e.repeat) this.pause(!this.paused)
       return
@@ -186,7 +239,7 @@ export class Game {
       return
     }
     if (e.code === 'KeyE' || e.code === 'KeyQ') {
-      if (!e.repeat) this[e.code === 'KeyE' ? 'help' : 'take']()
+      if (!e.repeat) this[e.code === 'KeyE' ? 'help' : this.world.stamps ? 'stopStamping' : 'take']()
       return
     }
     // Space on a focused button would press it as well.
@@ -295,7 +348,7 @@ export class Game {
     }
     else if (h === 'spotted') {
       const s = alongWay(w.track.souls, w.routes)[w.spotted - 1]!
-      if (s.state === 'waiting') this.say(`Somebody is out there, on your ${s.e < w.e ? 'left' : 'right'}.`, 5)
+      if (s.state === 'waiting') this.say(`Somebody is out there, on your ${sideOf(w, s)}.`, 5)
     } else if (h === 'passed') this.say('You walk on. It gets smaller behind you.', 4)
     else if (h === 'fall') {
       this.sound.play('fall')
@@ -312,11 +365,9 @@ export class Game {
     const w = this.world
     this.caption = ''
     this.letGo()
-    const found = w.ending && w.ending !== 'snow' && !this.journal.found.includes(w.ending) ? [...this.journal.found, w.ending] : this.journal.found
     const over = w.ending === 'kind' || w.ending === 'cold'
     const km = over ? KM : w.ending === 'snow' ? kmWalked(w) : 0
-    this.journal = { ...this.journal, found, bestKm: Math.max(this.journal.bestKm, km) }
-    writeJournal(this.journal)
+    this.keep({ found: w.ending && w.ending !== 'snow' ? [w.ending] : [], bestKm: km })
     if (w.ending === 'kind' || w.ending === 'cold') this.sound.play(w.ending)
     this.tell()
   }
@@ -327,6 +378,10 @@ export class Game {
     window.removeEventListener('keyup', this.up)
     window.removeEventListener('blur', this.away)
     document.removeEventListener('visibilitychange', this.away)
+    window.removeEventListener('pagehide', this.keepWalk)
+    window.removeEventListener(LEAVE, this.leaving)
+    this.host.removeEventListener('webglcontextlost', this.lost, true)
+    this.keepWalk()
     this.sound.dispose()
     this.stage.dispose()
   }

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { CARD, Game } from '../game'
 import { ENDINGS } from '../rules/journal'
-import type { Route } from '../rules/land'
+import { FORKS, type Route } from '../rules/land'
 import { alongWay, SOULS } from '../rules/souls'
-import { KM } from '../rules/track'
-import { forkAt, FULL, kmWalked, STAMPS, type Ending } from '../rules/world'
+import { KM, TREK } from '../rules/track'
+import { canAct, forkAt, FULL, gain, kmWalked, price, RESTED, STAMPS, type Ending } from '../rules/world'
 import './penguin.css'
 
 export default function WrongWayPenguin() {
@@ -61,6 +61,8 @@ function FullScreen() {
     return () => {
       document.removeEventListener('fullscreenchange', change)
       window.removeEventListener('keydown', key)
+      // The list of games has no button to get out of it again.
+      if (document.fullscreenElement) toggleFullScreen()
     }
   }, [])
   if (!document.fullscreenEnabled) return null
@@ -89,8 +91,8 @@ function Hud({ game }: { game: Game }) {
         <a href="#/" className="wp-button pointer-events-auto text-sm">
           All games
         </a>
-        <div className="flex gap-2">
-          <button type="button" aria-pressed={!game.journal.muted} className="wp-button pointer-events-auto text-sm" onClick={() => game.toggleSound()}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="wp-button pointer-events-auto text-sm" onClick={() => game.toggleSound()}>
             Sound {game.journal.muted ? 'off' : 'on'}
           </button>
           <FullScreen />
@@ -103,7 +105,8 @@ function Hud({ game }: { game: Game }) {
       </header>
       {w.phase === 'trek' && <Meters game={game} />}
       <p aria-live="polite" className={game.caption && !game.paused && !w.near ? 'wp-panel mx-auto mt-3 max-w-md px-4 py-2 text-center' : 'sr-only'}>
-        {game.caption}
+        {/* Whoever cannot see the panel hears who is there. */}
+        {w.near && !w.stamps ? SOULS[w.near.id].plight : <Caption text={game.caption} />}
       </p>
       {w.phase === 'choice' && <Choice game={game} />}
       {w.near && !game.paused && <Meeting game={game} />}
@@ -111,10 +114,16 @@ function Hud({ game }: { game: Game }) {
       {game.playing && !game.paused && !forkAt(w) && <Pads game={game} slide={w.phase === 'trek'} />}
       {game.paused && (
         <Card title="Paused">
-          <p className="mt-2 text-[var(--wp-soft)]">Steer with the left and right arrows or A and D. Hold Space to slide on your belly. Fish give you strength. When somebody needs help, E helps and Q takes. It will be remembered. H lets Bugle blow his horn, which shows hollow ice and brings down loose ice. F fills the screen.</p>
+          {game.interrupted && <p className="mt-2">The graphics were interrupted. The picture should come back by itself. If it does not, reload the page.</p>}
+          <p className="wp-key mt-2 text-[var(--wp-soft)]">Steer with the left and right arrows or A and D. Hold Space to slide on your belly. H lets Bugle blow his horn, which shows hollow ice and brings down loose ice. When somebody needs help, E helps and Q takes. {document.fullscreenEnabled && 'F fills the screen.'}</p>
+          <p className="wp-touch mt-2 text-[var(--wp-soft)]">Steer with the two arrows. Hold Slide to slide on your belly. Honk lets Bugle blow his horn, which shows hollow ice and brings down loose ice.</p>
+          <p className="mt-2 text-[var(--wp-soft)]">Fish give you strength. How you treat those you meet will be remembered. A walk is not saved: leaving ends it here.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button type="button" className="wp-button wp-main" onClick={() => game.pause(false)}>
               Walk on
+            </button>
+            <button type="button" className="wp-button" onClick={() => game.again()}>
+              Back to the choice
             </button>
           </div>
         </Card>
@@ -125,22 +134,31 @@ function Hud({ game }: { game: Game }) {
   )
 }
 
+/** The key is named only where there is a keyboard. A touch screen has a button for it. */
+function Caption({ text }: { text: string }) {
+  const [before, after] = text.split(' (H)')
+  return after === undefined ? text : <>{before}<span className="wp-key"> (H)</span>{after}</>
+}
+
 function Meters({ game }: { game: Game }) {
   const w = game.world
   const left = Math.ceil(KM - kmWalked(w))
-  const strength = Math.min(100, Math.ceil((w.strength / FULL) * 100))
+  // The sea gives more than the usual full strength.
+  const strength = Math.ceil(w.strength)
+  const most = Math.max(FULL, strength)
   return (
-    <div className="wp-panel mx-auto mt-2 w-full max-w-xs px-4 py-3 sm:-mt-11">
+    <div className="wp-panel wp-meters mx-auto mt-2 w-full max-w-xs px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-xl font-semibold">{left} km</span>
         <span className="text-sm text-[var(--wp-soft)]">to the mountains</span>
       </div>
       <div className="mt-2 flex items-center gap-3 text-sm">
         <span id="wp-strength">Strength</span>
-        <meter aria-labelledby="wp-strength" min={0} max={100} value={strength} className="sr-only" />
+        <meter aria-labelledby="wp-strength" min={0} max={most} value={strength} className="sr-only" />
         <div aria-hidden className="h-2.5 grow overflow-hidden rounded-full bg-[#35556f]">
-          <div className="h-full rounded-full" style={{ width: `${strength}%`, background: strength < 25 ? '#ff6b57' : 'var(--wp-orange)' }} />
+          <div className="h-full rounded-full" style={{ width: `${(strength / most) * 100}%`, background: strength < 25 ? '#ff6b57' : 'var(--wp-orange)' }} />
         </div>
+        <span aria-hidden className="min-w-7 text-right">{strength}</span>
       </div>
     </div>
   )
@@ -181,6 +199,7 @@ function Crossroads({ game }: { game: Game }) {
 function Meeting({ game }: { game: Game }) {
   const { near, stamps } = game.world
   const about = SOULS[near!.id]
+  const ready = canAct(game.world)
   if (stamps > 0) {
     return (
       <section aria-label={about.name} className="wp-panel pointer-events-auto mx-auto mt-3 w-full max-w-md p-4 text-center">
@@ -188,6 +207,10 @@ function Meeting({ game }: { game: Game }) {
         <button type="button" className="wp-button wp-main mt-3" onClick={() => game.help()}>
           <span className="wp-key">E: </span>Stamp
         </button>
+        <button type="button" className="wp-button mt-3 ml-2" onClick={() => game.stopStamping()}>
+          <span className="wp-key">Q: </span>Leave it
+        </button>
+        <progress className="sr-only" aria-label="Broken" max={STAMPS} value={STAMPS - stamps} />
         <div aria-hidden className="mx-auto mt-3 flex max-w-48 gap-1.5">
           {Array.from({ length: STAMPS }, (_, i) => (
             <span key={i} className={`h-2 grow rounded-full ${i < STAMPS - stamps ? 'bg-[var(--wp-orange)]' : 'bg-[#35556f]'}`} />
@@ -198,16 +221,16 @@ function Meeting({ game }: { game: Game }) {
   }
   return (
     <section aria-label={about.name} className="wp-panel pointer-events-auto mx-auto mt-3 w-full max-w-md p-4 text-center">
-      <p>{about.plight}</p>
+      <p aria-hidden>{about.plight}</p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
-        <button type="button" className="wp-button wp-main" onClick={() => game.help()}>
+        <button type="button" className="wp-button wp-main" disabled={!ready} onClick={() => game.help()}>
           {about.help}
-          <span className="block text-sm font-normal"><span className="wp-key">E, </span>costs {about.cost} strength</span>
+          <span className="block text-sm font-normal"><span className="wp-key">E, </span>costs {price(game.world, near!)} strength</span>
         </button>
         {about.take && (
-          <button type="button" className="wp-button" onClick={() => game.take()}>
+          <button type="button" className="wp-button" disabled={!ready} onClick={() => game.take()}>
             {about.take.label}
-            <span className="block text-sm font-normal"><span className="wp-key">Q, </span>gives {about.take.gain} strength</span>
+            <span className="block text-sm font-normal"><span className="wp-key">Q, </span>gives {gain(game.world, near!)} strength</span>
           </button>
         )}
       </div>
@@ -257,10 +280,11 @@ function Choice({ game }: { game: Game }) {
           <span className="block text-sm font-normal">Home to the colony</span>
         </button>
       </div>
-      {(found.length > 0 || bestKm > 0) && (
+      {(found.length > 0 || bestKm >= 1) && (
         <p className="wp-panel mx-auto mt-3 px-4 py-1.5 text-sm">
           Endings found: {found.length} of {ENDINGS.length}
-          {bestKm > 0 && `. Furthest walk: ${Math.floor(bestKm)} km`}
+          {found.length > 0 && ` (${found.map((e) => END[e].title).join(', ')})`}
+          {bestKm >= 1 && `. Furthest walk: ${Math.floor(bestKm)} km`}
         </p>
       )}
     </>
@@ -293,7 +317,7 @@ function Pads({ game, slide }: { game: Game; slide: boolean }) {
       </div>
       {slide && (
         <div className="flex gap-3">
-          <button type="button" className="wp-pad pointer-events-auto" onClick={() => game.honk()}>
+          <button type="button" className="wp-pad pointer-events-auto" disabled={!game.canHonk} onClick={() => game.honk()}>
             Honk
           </button>
           {pad('slide', 'Hold to slide', 'Slide')}
@@ -311,12 +335,26 @@ const END: Record<Ending, { title: string; text: string }> = {
   snow: { title: 'You lie down in the snow', text: '' },
 }
 
+/** The card says what the walk was, not only which of the two endings it is. */
+function endText(game: Game, ending: Ending) {
+  const w = game.world
+  const met = alongWay(w.track.souls, w.routes)
+  const helped = met.filter((s) => s.state === 'helped').length
+  if (ending === 'kind' && helped < met.length) return 'It went seventy kilometres the wrong way and stopped for more of them than it left behind. It fell asleep in the sun, with company.'
+  if (ending === 'cold' && helped) return 'It went seventy kilometres the wrong way. It did stop now and then, but not often enough. By morning the snow had closed over it.'
+  if (ending !== 'snow') return END[ending].text
+  const km = Math.floor(kmWalked(w))
+  const from = Math.floor((w.mark / TREK) * KM)
+  const anew = w.routes.some((_, i) => FORKS[i]!.n > w.mark)
+  return `${km} km behind you, ${KM - km} to go. The mountains have not moved. Getting up takes you back to ${from ? `kilometre ${from}` : 'the start'}, with ${RESTED} strength${anew ? ' and another choice of ways' : ''}.`
+}
+const GIFT = { sea: 'With a full belly: 30 more strength', camp: 'Warmed up: the cold takes less' }
+
 function End({ game, ending }: { game: Game; ending: Ending }) {
-  const { title, text } = END[ending]
-  const km = Math.floor(kmWalked(game.world))
+  const { title } = END[ending]
   return (
     <Card title={title} low aside={ending === 'kind' || ending === 'cold'}>
-      <p className="mt-2 text-[var(--wp-soft)]">{ending === 'snow' ? `${km} km behind you, ${KM - km} to go. The mountains have not moved.` : text}</p>
+      <p className="mt-2 text-[var(--wp-soft)]">{endText(game, ending)}</p>
       {(ending === 'kind' || ending === 'cold') && (
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
           {alongWay(game.world.track.souls, game.world.routes).map((s) => (
@@ -329,6 +367,7 @@ function End({ game, ending }: { game: Game; ending: Ending }) {
       )}
       <p className="mt-3 text-sm">
         Endings found: {game.journal.found.length} of {ENDINGS.length}
+        {!game.kept && '. This browser does not keep them, so they are gone when you close the page.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {ending === 'snow' && (
@@ -339,6 +378,7 @@ function End({ game, ending }: { game: Game; ending: Ending }) {
         {(ending === 'sea' || ending === 'camp') && (
           <button type="button" className="wp-button wp-main" onClick={() => game.leave()}>
             Go to the mountains anyway
+            <span className="block text-sm font-normal">{GIFT[ending]}</span>
           </button>
         )}
         <button type="button" className={ending === 'kind' || ending === 'cold' ? 'wp-button wp-main' : 'wp-button'} onClick={() => game.again()}>
@@ -354,7 +394,7 @@ function Card({ title, low, aside, children }: { title: string; low?: boolean; a
   const head = useRef<HTMLHeadingElement>(null)
   useEffect(() => head.current?.focus(), [])
   return (
-    <section aria-label={title} className={`wp-panel pointer-events-auto w-full p-6 ${aside ? 'mx-auto max-w-md sm:mr-0 sm:max-w-xs' : 'mx-auto max-w-md'} ${low ? 'mt-auto' : 'my-auto'}`}>
+    <section aria-label={title} className={`wp-panel pointer-events-auto min-h-0 w-full overflow-y-auto p-6 ${aside ? 'mx-auto max-w-md sm:mr-0 sm:max-w-xs' : 'mx-auto max-w-md'} ${low ? 'mt-auto' : 'my-auto'}`}>
       <h2 ref={head} tabIndex={-1} className="text-2xl font-semibold text-balance">
         {title}
       </h2>

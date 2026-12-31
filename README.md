@@ -65,3 +65,7 @@ A penguin stops halfway across the ice: back to fishing, or home to the camp? Ei
 - `view/`: Three.js and sound, all generated in code. `sky.ts` has the light of the day by how far the walk has come, `mirror.ts` the reflecting lake and sea (one extra pass while they are in sight), `snowfield.ts` the land, `peaks.ts` the mountains beside the way, `floes.ts` the plates, `debris.ts` what flies when ice breaks. A computer that cannot keep up gets fewer pixels.
 - `ui/`: React. `game.ts` joins them.
 - `tests/bots.ts` walks 40 different trails along each of the four routes. After changing a number in the rules, `npx vitest run wrong-way` says whether helping everybody is still possible.
+
+## Falldown
+
+The robo cart game is a finished page of its own in `public/falldown/`, outside the React app: no types, lint or tests here. Address: `falldown/index.html`. It is a copy of `src/index.html` and `src/game.js` from the Falldown project with one change, an "All games" link on the title and in the menu. After a new version there, copy both files again and put the link back. It loads Three.js and its fonts from the internet.

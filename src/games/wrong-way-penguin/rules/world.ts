@@ -68,6 +68,8 @@ export const REST = 6
 /** How close is close enough to help. */
 export const REACH = 5
 export const STAMPS = 6
+/** Strength after getting up again. */
+export const RESTED = 75
 const WALK = 3.7
 const SLIDE = 8.5
 /** From this speed on a slide carries over a narrow crack. */
@@ -98,7 +100,7 @@ export function getUp(w: World) {
   if (w.ending !== 'snow') return
   // A fork that lies ahead again can be decided anew.
   w.routes = w.routes.filter((_, i) => FORKS[i]!.n <= w.mark)
-  Object.assign(w, { phase: 'trek', ending: null, e: lane(w.mark, w.routes), n: w.mark, heading: laneHeading(w.mark, w.routes), drops: new Map(), speed: 0, since: 0, near: null, stamps: 0, plates: new Map(), front: 0, sliding: false, stun: 0, gust: 0, strength: 75, risen: w.risen + 1 })
+  Object.assign(w, { phase: 'trek', ending: null, e: lane(w.mark, w.routes), n: w.mark, heading: laneHeading(w.mark, w.routes), drops: new Map(), speed: 0, since: 0, near: null, stamps: 0, plates: new Map(), front: 0, sliding: false, stun: 0, busy: 0, ring: 0, breath: 0, gust: 0, strength: RESTED, risen: w.risen + 1 })
   // The fish ahead are there again, those behind stay eaten.
   for (const f of w.track.fish) if (f.n > w.mark) f.eaten = false
   // Whoever was passed by lies ahead again. What was done stays done.
@@ -118,10 +120,24 @@ export function choosePath(w: World, side: 'left' | 'right'): Route | null {
   return fork[side]
 }
 
+/** What helping or taking would change right now, in the whole numbers on the screen. */
+export const price = (w: World, s: Soul) => Math.min(SOULS[s.id].cost, Math.max(0, Math.ceil(w.strength) - 1))
+export const gain = (w: World, s: Soul) => Math.min(SOULS[s.id].take?.gain ?? 0, Math.max(0, FULL - Math.ceil(w.strength)))
+/** Not while it lies there dazed or is still busy with somebody. */
+export const canAct = (w: World) => w.phase === 'trek' && !!w.near && w.busy <= 0 && w.stun <= 0
+/** Leaves the ice over the seal's hole as it is. */
+export function stopStamping(w: World) {
+  if (!w.stamps) return false
+  w.stamps = 0
+  return true
+}
+/** On which side of the penguin somebody is, for whoever follows the flags round the next bend. */
+export const sideOf = (w: World, s: Soul) => (s.e - lane(s.n, w.routes) < w.e - lane(w.n, w.routes) ? 'left' : 'right')
+
 /** Stops for whoever is near. Gives what is left, if it is not enough. */
 export function help(w: World): Soul | null {
   const s = w.near
-  if (w.phase !== 'trek' || !s || w.busy > 0 || w.stun > 0) return null
+  if (!s || !canAct(w)) return null
   if (s.id === 'seal') {
     // Ice does not break by itself: every call is one stamp.
     if (!w.stamps) w.stamps = STAMPS
@@ -150,7 +166,7 @@ export function honk(w: World) {
 export function take(w: World): Soul | null {
   const s = w.near
   const loot = s && SOULS[s.id].take
-  if (w.phase !== 'trek' || !loot || w.stamps > 0 || w.busy > 0 || w.stun > 0) return null
+  if (!loot || w.stamps > 0 || !canAct(w)) return null
   s.state = 'robbed'
   w.strength = Math.min(Math.max(FULL, w.strength), w.strength + loot.gain)
   w.busy = 1.2

@@ -41,14 +41,38 @@
   min-width: 2.75rem;
   padding: 0;
 }
-.wp-button:hover {
+.wp-button:disabled,
+.wp-pad:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Beside the buttons where there is room: in the middle, or close to the left on a tablet or a phone on its side. */
+@media (min-width: 40rem) {
+  .wp-meters {
+    margin: -2.75rem 0 0 7.1rem;
+    max-width: 15rem;
+  }
+}
+@media (min-width: 54rem) {
+  .wp-meters {
+    margin-inline: auto;
+    max-width: 20rem;
+  }
+}
+@media (max-width: 26rem) {
+  .wp header .wp-button:not(.wp-square) {
+    padding-inline: 0.7rem;
+  }
+}
+.wp-button:hover:enabled,
+a.wp-button:hover {
   background: #2f5673;
 }
 .wp-main {
   background: var(--wp-orange);
   color: #2a1204;
 }
-.wp-main:hover {
+.wp-main:hover:enabled {
   background: #ffb07b;
 }
 .wp-pad {

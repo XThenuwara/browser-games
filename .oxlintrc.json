@@ -7,5 +7,5 @@
     "react/exhaustive-deps": "error",
     "react/react-in-jsx-scope": "off"
   },
-  "ignorePatterns": ["dist", "src/components/ui"]
+  "ignorePatterns": ["dist", "src/components/ui", "public/falldown"]
 }
