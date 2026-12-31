@@ -50,3 +50,18 @@ The save lives in the browser. The pause menu writes it to a file and reads it b
 3. Cover it in `tests/save.test.ts`.
 
 A new field with a default inside `settings`, `stats` and the other nested records needs no new version.
+
+## Wrong Way, Penguin
+
+A penguin stops halfway across the ice: back to fishing, or home to the camp? Either way it gets lost and heads for the mountains, 70 km inland. Address: `#/wrong-way-penguin`.
+
+- `rules/`: plain TypeScript, no DOM, seeded random numbers.
+  - `world.ts`: phases (`choice`, `crossing`, `trek`, `end`), walking, sliding, strength, `help`, `take` and `honk`, the choice at a fork (`forkAt`, `choosePath`), and what is dangerous on each way.
+  - `land.ts`: the forks (`FORKS`: lake or ridge, then gorge or slope), the middle of each way (`lane`) and the height of the ground. Slopes change the speed of walking and sliding, and the view draws the same land.
+  - `track.ts`: zones, fish, ridges, cracks, the loose ice of the gorge, and the slope that breaks away (`BREAK`, `brokenTo`).
+  - `plates.ts`: the thin ice. Every seed has one row of thick plates that leads across.
+  - `souls.ts`: those who need help (six on every way, `via` marks who lives on only one), what it costs, and `honour`. Above 0 at the pass the ending is `kind`, otherwise `cold`.
+  - `journal.ts`: endings found, furthest walk and sound, in `localStorage`.
+- `view/`: Three.js and sound, all generated in code. `sky.ts` has the light of the day by how far the walk has come, `mirror.ts` the reflecting lake and sea (one extra pass while they are in sight), `snowfield.ts` the land, `peaks.ts` the mountains beside the way, `floes.ts` the plates, `debris.ts` what flies when ice breaks. A computer that cannot keep up gets fewer pixels.
+- `ui/`: React. `game.ts` joins them.
+- `tests/bots.ts` walks 40 different trails along each of the four routes. After changing a number in the rules, `npx vitest run wrong-way` says whether helping everybody is still possible.

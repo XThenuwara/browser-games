@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useSyncExternalStore, type ReactNode } from 
 import { LEAVE } from './leave'
 
 const Lanternhold = lazy(() => import('./games/lanternhold/ui/Lanternhold'))
+const WrongWayPenguin = lazy(() => import('./games/wrong-way-penguin/ui/WrongWayPenguin'))
 
 /** The address after # picks the game, so any static host and any base path works. */
 const GAMES = [
@@ -10,6 +11,12 @@ const GAMES = [
     name: 'Lanternhold',
     text: 'Fight through four wilds, bring the loot home, build a hold that survives the night, and raid the camps that covet it.',
     needs: 'Keyboard and mouse, or a touch screen',
+  },
+  {
+    path: '#/wrong-way-penguin',
+    name: 'Wrong Way, Penguin',
+    text: 'Go back fishing or home to the camp? Halfway across the ice a penguin loses its way and sets off for the mountains, 70 km inland.',
+    needs: 'Keyboard, or a touch screen',
   },
 ]
 
@@ -54,6 +61,15 @@ export function App() {
       <Loaded>
         <Suspense fallback={<output className="grid h-full place-items-center bg-[#14111a] text-[#e8dcc4]">Lighting the lanterns...</output>}>
           <Lanternhold />
+        </Suspense>
+      </Loaded>
+    )
+  }
+  if (hash === '#/wrong-way-penguin') {
+    return (
+      <Loaded>
+        <Suspense fallback={<output className="grid h-full place-items-center bg-[#c9d5df] text-[#10263a]">Crossing the ice...</output>}>
+          <WrongWayPenguin />
         </Suspense>
       </Loaded>
     )

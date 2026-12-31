@@ -1,0 +1,81 @@
+.wp {
+  --wp-ink: #f4f8fb;
+  --wp-soft: #c3d3e2;
+  --wp-deep: #10263a;
+  --wp-orange: #ff9a57;
+  color: var(--wp-ink);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+:root:has(.wp) {
+  overscroll-behavior: none;
+}
+.wp :focus-visible {
+  outline: 3px solid var(--wp-orange);
+  outline-offset: 3px;
+}
+.wp h2:focus-visible {
+  outline: none;
+}
+.wp-screen {
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.wp-panel {
+  background: rgb(16 38 58 / 0.9);
+  border-radius: 1rem;
+}
+.wp-button {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 0.75rem;
+  background: #24455f;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wp-square {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  padding: 0;
+}
+.wp-button:hover {
+  background: #2f5673;
+}
+.wp-main {
+  background: var(--wp-orange);
+  color: #2a1204;
+}
+.wp-main:hover {
+  background: #ffb07b;
+}
+.wp-pad {
+  display: grid;
+  place-items: center;
+  min-width: 4.5rem;
+  height: 4.5rem;
+  padding: 0 1rem;
+  border-radius: 1.25rem;
+  background: rgb(16 38 58 / 0.72);
+  font-weight: 600;
+  touch-action: none;
+}
+.wp-pad:active {
+  background: #2f5673;
+}
+/* The world closes in while the penguin loses its way. */
+.wp-daze {
+  background: radial-gradient(ellipse at center, transparent 35%, rgb(16 38 58 / 0.75) 100%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .wp-touch {
+    display: none;
+  }
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .wp-key {
+    display: none;
+  }
+}
