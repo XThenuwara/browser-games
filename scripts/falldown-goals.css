@@ -1,0 +1,21 @@
+#body .nearh{margin-top:0}.near{display:flex;gap:16px;margin-bottom:20px}.nearmap{position:relative;flex:none;border-radius:6px;overflow:hidden}
+#body .nearmap button{position:absolute;width:30px;height:30px;min-height:0;margin:-15px;padding:0;display:grid;place-items:center;overflow:visible;border-radius:50%;background:#0b1c2be0;border:2px solid #fff}
+#body .nearmap button.on{background:#0b1c2b;border-color:#e8683c;box-shadow:0 0 0 3px #e8683c}
+.nearlist{flex:1;min-width:0;display:grid;gap:6px;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}#body .nearlist p{grid-column:1/-1;margin:0 0 2px}
+#body .nearlist button{display:grid;grid-template-columns:20px 1fr;gap:1px 10px;align-items:center;text-align:left;padding:7px 10px;background:#1d2a3314;color:#1d2a33;border-radius:4px}#body .nearlist button:hover{background:#1d2a3326}
+#body .nearlist button.on{box-shadow:inset 0 0 0 2px #e8683c}.nearlist b{font:600 18px/1.15 "Barlow Condensed",sans-serif}.nearlist small{grid-column:2;font-size:14px;line-height:1.25}.nearlist button:not(:has(svg))>*{grid-column:1/-1}
+.nearlist svg{padding:2px;margin:-2px;box-sizing:content-box;border-radius:50%;background:#0b1c2b}
+/* Further on than the map reaches, or further back. */
+#body .nearmap :is(.far,.past)::before{content:"";position:absolute;left:50%;margin-left:-7px;border:7px solid #0000}#body .nearmap .far::before{bottom:calc(100% + 4px);border-bottom-color:#1d2a33}#body .nearmap .past::before{top:calc(100% + 4px);border-top-color:#1d2a33}
+/* A new goal, under the one that is tracked. */
+#offer{position:absolute;top:140px;left:22px;width:270px;padding:8px 12px;display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;text-align:left;pointer-events:auto;border-radius:0;background:#0b1c2bd9;color:#fff;border-left:4px solid var(--k,#ffd27a)}
+#offer[hidden]{display:none}#offer small{font:500 14px/1.2 Barlow,sans-serif}#offer b{grid-column:1;font:600 19px/1.15 "Barlow Condensed",sans-serif}#offer span{grid-area:1/2/3/3;padding:6px 10px;border-radius:4px;background:#ffd27a;color:#2c1c04;font:600 17px/1 "Barlow Condensed",sans-serif}#offer kbd{margin-right:5px}
+body.fin #offer{display:none}
+/* On a phone it stands where the tracked goal is, so that nothing is added to the screen. */
+.phone #offer{top:62px!important;left:12px;width:min(260px,calc(100vw - 130px));min-height:58px}.phone #offer kbd{display:none}
+.phone:has(#offer:not([hidden])) #track{opacity:0!important;pointer-events:none}.phone:has(#forms.open) #offer{display:none}
+/* Signs over goals in the world. The dot at the bottom stands at the place itself. */
+#signs button{position:absolute;left:0;top:0;width:32px;height:32px;min-height:0;margin:0 0 0 -16px;padding:0;display:grid;place-items:center;overflow:visible;border-radius:50%;background:#0b1c2bc0;border:2px solid var(--k);opacity:0;transition:opacity .35s;pointer-events:none}
+#signs button.on{opacity:.95;pointer-events:auto}#signs button:hover{background:#0b1c2b}
+#signs b,#signs span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font:600 16px/1 "Barlow Condensed",sans-serif;text-shadow:0 1px 2px #061420,0 0 6px #061420c0}#signs span{top:34px}#signs b{bottom:34px;transition:opacity .35s}#signs button:not(.named) b{opacity:0}
+body.fin #signs{display:none}

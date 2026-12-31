@@ -6,8 +6,8 @@ export function forTouch(text, at = 'Pack', home = 'Go home') {
   return text
     .replace(/<\/?kbd>/g, '')
     .replace(/\b(press|hold) <b>([A-Z]|Shift|Space)<\/b>/gi, '$1 $2')
-    .replace(/Press T while driving to switch without opening this page\.?/, 'While driving, tap the goal on the left to switch.')
-    .replace(/Press T to track something else, or G to see every objective/, 'Tap the goal on the left to track something else, or Goals to see them all')
+    .replace(/Press T while driving to switch without opening this page\.?/, 'While driving, tap the goal on the left to see what is near.')
+    .replace(/Press T to track something else, or G to see every objective/, 'Tap the goal on the left to track something else')
     .replace(/Press J to jump( it)?/, 'Tap Jump')
     .replace(/\b([Pp])ress C to scan/g, '$1ress Scan')
     .replace(/\b([Pp])ress Z to rest/g, '$1ress Rest')
@@ -124,7 +124,8 @@ export function start(fd, doc = document) {
   }
   addEventListener('blur', letGo)
   doc.addEventListener('contextmenu', (e) => e.target.closest?.('#phone,#c') && e.preventDefault())
-  $('track').addEventListener('click', () => fd.press('KeyT'))
+  // Opens the map, where the goals near the player can be picked.
+  $('track').addEventListener('click', () => fd.press('KeyN'))
 
   // One button shows the vehicle in use and opens the others.
   const forms = $('forms')

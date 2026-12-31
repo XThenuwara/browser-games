@@ -33,7 +33,9 @@
 .phone #card{top:122px;bottom:auto;left:16px}.phone #hint{font-size:16px;padding:6px 12px;top:124px;bottom:auto}.phone #msg{font-size:20px;top:190px;padding:0 8px}
 /* A place's name and a hint often come together. */
 .phone body.named #hint{top:184px}.phone body.named #msg{top:246px}
+/* News needs the width. The place's name waits. */
+.phone #news{left:12px;right:12px;top:126px;max-width:none;transform:none;padding:10px 14px 10px 12px;gap:12px}.phone #news b{font-size:22px}.phone body:has(#news.on) #card{opacity:0!important}
 /* On its side there is room for the vehicle in the first row, and for the extra buttons beside Go instead of above it. */
-@media(pointer:coarse) and (min-width:561px) and (max-height:500px){.phone #forms{top:12px!important;right:182px}.phone #hint{top:66px;left:calc(50% + 40px);max-width:calc(100vw - 400px)}.phone #msg{top:128px;left:250px;right:16px}.phone #card{top:auto;bottom:20px;left:160px}.phone body.named #hint{top:66px}.phone body.named #msg{top:128px}.phone #acts{right:calc(18px + var(--step)*2);bottom:var(--edge);width:calc(var(--step)*2 - 12px)}}
+@media(pointer:coarse) and (min-width:561px) and (max-height:500px){.phone #forms{top:12px!important;right:182px}.phone #news{top:66px;left:250px;right:16px}.phone #hint{top:66px;left:calc(50% + 40px);max-width:calc(100vw - 400px)}.phone #msg{top:128px;left:250px;right:16px}.phone #card{top:auto;bottom:20px;left:160px}.phone body.named #hint{top:66px}.phone body.named #msg{top:128px}.phone #acts{right:calc(18px + var(--step)*2);bottom:var(--edge);width:calc(var(--step)*2 - 12px)}}
 @media(pointer:coarse) and (max-width:385px){.phone.air #bat div{width:34px}.phone.air #bat{padding:0 8px}}
 @media(pointer:coarse) and (min-width:561px) and (max-width:740px) and (max-height:500px){.phone #card span{font-size:13px}}
