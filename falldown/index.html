@@ -78,10 +78,45 @@ body.fin #hint,body.fin #feed,body.fin #track,body.fin #compass,body.fin #inv,bo
 body.play #title .games,body.play #title [data-fs]{display:none}
 #body .games{min-height:44px;font-size:20px;background:#1d2a33}
 html:not(.fs) [data-fs]{display:none}
-/* On an upright phone speed and height lay under the buttons, and the hint on the task. */
-@media(pointer:coarse) and (max-width:560px){.num{top:66px}#dl{white-space:nowrap;max-width:none}#bat{top:130px}#forms{top:166px!important}#track{top:218px}#hint{top:auto;bottom:206px}#feed{bottom:270px}#card{top:326px}}
-/* On a phone on its side the hint lay on Cruise, and the battery on the height. */
-@media(pointer:coarse) and (min-width:561px) and (max-height:500px){#dl{white-space:nowrap;max-width:none}#bat{top:78px}#forms{top:68px!important;left:auto;right:16px;transform:none}#track{top:115px}#card{top:212px}#hint{top:122px;left:calc(50% + 40px);max-width:calc(100vw - 390px)}}
+#phone{display:none}
+.phone{--b:76px;--edge:26px;--step:calc(var(--b) + 12px);--stick:calc(var(--b)*2 - 4px)}
+@media(max-height:700px){.phone{--b:64px;--edge:20px}}
+.phone body{touch-action:none;-webkit-touch-callout:none;overscroll-behavior:none}.phone #panel{touch-action:pan-x pan-y}
+.phone #touch,.phone #lost,.phone #gun{display:none!important}
+.phone body.play #phone{display:block}
+.phone body.fin #phone{opacity:0;pointer-events:none}.phone body.fin #phone *{pointer-events:none}
+#phone button{position:absolute;width:var(--b);height:var(--b);padding:0;font-size:18px;border-radius:50%;background:#0b1c2b80;color:#fff;border:1px solid #fff6;touch-action:none}
+#phone button[hidden]{display:none}
+#phone button:active{background:#ffd27a;color:#2c1c04}
+#phone [data-act=go]{right:18px;bottom:var(--edge)}#phone [data-act=brake]{right:calc(18px + var(--step));bottom:var(--edge)}#phone [data-act=boost]{right:18px;bottom:calc(var(--edge) + var(--step))}#phone [data-act=up]{right:calc(18px + var(--step));bottom:calc(var(--edge) + var(--step))}
+#stick{position:absolute;left:18px;bottom:var(--edge);width:var(--stick);height:var(--stick);border-radius:50%;background:#0b1c2b59;border:1px solid #fff6;pointer-events:auto;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:#fffc;pointer-events:none}
+#stick::before{content:"";position:absolute;inset:0;background:conic-gradient(#fff9 0 0) 50% 9px/12px 8px no-repeat;clip-path:polygon(50% 8px,calc(50% + 7px) 18px,calc(50% - 7px) 18px)}
+#acts{position:absolute;right:18px;bottom:calc(var(--edge) + var(--step)*2);width:calc(var(--step)*3 - 12px);display:flex;flex-flow:row-reverse wrap-reverse;gap:12px}
+#phone #acts button{position:static;background:#e8683cd9;line-height:1.05}#phone small{display:block;font-size:12px;font-weight:500;line-height:1}
+#phone #acts :is([data-act=jump],[data-act=swap],[data-act=scan],[data-act=paint],[data-act=back],[data-act=rest]:not(.low)){background:#0b1c2bb0}
+#phone #acts .now{background:#ffd27a;color:#2c1c04;outline:4px solid #fff}
+/* The top has two rows: battery, Pack and Menu, then the task and the vehicle. What is only sometimes needed shows itself:
+   health when it is low, temperatures when they matter, height in the air. What can be done now stands by the right thumb. */
+.phone #tools button:not(#packb,#menub){display:none}.phone #tools{top:12px;right:12px}
+.phone #bat{top:12px;bottom:auto;left:12px;transform:none;height:44px;padding:0 12px}.phone #bat div{width:64px}
+.phone #hp:not(.bad,.mid),.phone #tmw:not(.warm,.hot),.phone #tbw:not(.warm,.hot,.cold){display:none}.phone #wear{max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.phone #track{pointer-events:auto;top:62px;left:12px;width:auto;min-width:150px;max-width:min(230px,calc(100vw - 170px));flex-flow:row wrap;align-items:center;gap:4px 8px;padding:7px 12px 8px 10px;font-size:16px;transition:opacity .2s}
+.phone #track .tr{display:contents}.phone #tk{display:none}.phone #tt{order:-1;flex:0 0 100%;font-size:19px}.phone #ta{width:16px;height:16px}.phone #tb{width:56px}
+.phone #forms{top:62px!important;bottom:auto;left:auto;right:12px;transform:none}.phone #forms b{display:none}.phone #hud #forms button{padding:0 12px;font-size:17px}
+/* Only the vehicle in use, until it is tapped. A new one shows itself at once. */
+.phone #hud #forms:not(.open) button[aria-pressed=false]:not(#cruise,.fresh){display:none}
+.phone:has(#forms.open) #track{opacity:0!important;pointer-events:none}
+.phone .num{top:auto;bottom:calc(var(--edge) + var(--stick) + 8px);font-size:26px;display:flex;align-items:baseline;gap:5px}.phone .num small{font-size:14px}
+.phone #spd{left:22px}.phone #dst{left:100px;right:auto}.phone:not(.air) #dst{display:none}.phone #dl{max-width:none;margin:0;white-space:nowrap}
+.phone #feed{left:18px;right:auto;bottom:calc(var(--edge) + var(--stick) + 42px);align-items:flex-start;font-size:16px;gap:2px}
+.phone #card{top:122px;bottom:auto;left:16px}.phone #hint{font-size:16px;padding:6px 12px;top:124px;bottom:auto}.phone #msg{font-size:20px;top:190px;padding:0 8px}
+/* A place's name and a hint often come together. */
+.phone body.named #hint{top:184px}.phone body.named #msg{top:246px}
+/* On its side there is room for the vehicle in the first row, and for the extra buttons beside Go instead of above it. */
+@media(pointer:coarse) and (min-width:561px) and (max-height:500px){.phone #forms{top:12px!important;right:182px}.phone #hint{top:66px;left:calc(50% + 40px);max-width:calc(100vw - 400px)}.phone #msg{top:128px;left:250px;right:16px}.phone #card{top:auto;bottom:20px;left:160px}.phone body.named #hint{top:66px}.phone body.named #msg{top:128px}.phone #acts{right:calc(18px + var(--step)*2);bottom:var(--edge);width:calc(var(--step)*2 - 12px)}}
+@media(pointer:coarse) and (max-width:385px){.phone.air #bat div{width:34px}.phone.air #bat{padding:0 8px}}
+@media(pointer:coarse) and (min-width:561px) and (max-width:740px) and (max-height:500px){.phone #card span{font-size:13px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head>
@@ -134,5 +169,6 @@ if (document.fullscreenEnabled) {
 }
 </script>
 <script type="module" src="game.js"></script>
+<script type="module" src="phone.js"></script>
 </body>
 </html>
