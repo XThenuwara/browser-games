@@ -1,31 +1,9 @@
 import { Component, lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react'
+import { GameList } from './GameList'
 import { LEAVE } from './leave'
 
 const Lanternhold = lazy(() => import('./games/lanternhold/ui/Lanternhold'))
 const WrongWayPenguin = lazy(() => import('./games/wrong-way-penguin/ui/WrongWayPenguin'))
-
-/** The address after # picks a game of this app, so any static host and any base path works. */
-const GAMES = [
-  {
-    path: '#/lanternhold',
-    name: 'Lanternhold',
-    text: 'Fight through four wilds, bring the loot home, build a hold that survives the night, and raid the camps that covet it.',
-    needs: 'Keyboard and mouse, or a touch screen',
-  },
-  {
-    path: '#/wrong-way-penguin',
-    name: 'Wrong Way, Penguin',
-    text: 'Go back fishing or home to the camp? Halfway across the ice a penguin loses its way and sets off for the mountains, 70 km inland.',
-    needs: 'Keyboard, or a touch screen',
-  },
-  {
-    // A page of its own, not part of this app.
-    path: `${import.meta.env.BASE_URL}falldown/index.html`,
-    name: 'Falldown',
-    text: 'Drive a robo cart that turns into a boat, a drone and a jet down a giant spiral trail in the sky. Help the people on the road or rob them: it decides how the journey ends.',
-    needs: 'Keyboard and mouse, or a touch screen. Needs a connection to start',
-  },
-]
 
 const watch = (fn: () => void) => {
   let shown = window.location.hash
@@ -81,23 +59,5 @@ export function App() {
       </Loaded>
     )
   }
-  return (
-    <main className="min-h-full bg-stone-100 px-6 py-16 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
-      <div className="mx-auto max-w-2xl">
-        <h1 className="text-3xl font-semibold">Rainy Day Games</h1>
-        <p className="mt-2 text-stone-600 dark:text-stone-400">Small games that run in your browser. No sign-up and nothing to install.</p>
-        <ul className="mt-10 grid gap-4">
-          {GAMES.map((g) => (
-            <li key={g.path}>
-              <a href={g.path} className="block rounded-md bg-[#1d1825] p-6 text-[#f1e6cf] outline-offset-4 hover:bg-[#28212f]">
-                <span className="block text-xl font-semibold text-[#ffc860]">{g.name}</span>
-                <span className="mt-2 block text-[#cdbfa6]">{g.text}</span>
-                <span className="mt-4 block text-sm text-[#cdbfa6]">{g.needs}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </main>
-  )
+  return <GameList />
 }

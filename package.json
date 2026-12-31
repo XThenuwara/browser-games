@@ -9,6 +9,7 @@
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "build": "tsc -b && vite build",
+    "falldown": "node scripts/falldown.mjs",
     "preview": "vite preview --port 5281"
   },
   "dependencies": {

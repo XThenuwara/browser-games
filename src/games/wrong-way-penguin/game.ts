@@ -4,6 +4,7 @@ import { ENDINGS, readJournal, writeJournal, type Journal } from './rules/journa
 import type { Route } from './rules/land'
 import { alongWay, SOULS } from './rules/souls'
 import { choose, choosePath, forkAt, getUp, help, honk, kmWalked, newWorld, sideOf, startTrek, step, stopStamping, take, type Goal, type Happening, type World } from './rules/world'
+import { noteWalk, readWalk, resumeWalk, writeWalk, type Walk } from './rules/walk'
 import { Sound } from './view/audio'
 import { BUGLE, Stage } from './view/stage'
 
@@ -34,6 +35,10 @@ const DOWN = ['Space', 'ArrowDown', 'KeyS']
 export class Game {
   world: World
   journal: Journal = readJournal()
+  /** The walk that can be gone on with. */
+  walk: Walk | null = readWalk()
+  /** False once this browser refused to keep it. */
+  walkKept = true
   paused = false
   /** The browser took the graphics away. They usually come back by themselves. */
   interrupted = false
@@ -70,6 +75,7 @@ export class Game {
     window.addEventListener('pagehide', this.keepWalk)
     window.addEventListener(LEAVE, this.leaving)
     host.addEventListener('webglcontextlost', this.lost, true)
+    host.addEventListener('webglcontextrestored', this.restored, true)
     this.raf = requestAnimationFrame(this.frame)
   }
 
@@ -91,6 +97,7 @@ export class Game {
     this.sound.start()
     choose(this.world, goal)
     this.say(goal === 'sea' ? 'Follow the others to the water.' : 'Follow the others to the camp.', 4)
+    if (this.interrupted) this.pause(true)
   }
   choosePath(side: 'left' | 'right') {
     const way = choosePath(this.world, side)
@@ -139,16 +146,35 @@ export class Game {
     this.tell()
   }
   /** On to the mountains after all, with what the sea or the camp gave. */
+  /** On from the start of the last stretch, also days later. */
+  resume() {
+    // Another tab may have gone further.
+    this.walk = readWalk() ?? this.walk
+    if (this.world.phase !== 'choice' || !this.walk) return
+    this.sound.start()
+    this.world = resumeWalk(this.walk)
+    this.met = this.world.n > BUGLE
+    this.people = this.world.n > 52
+    this.stage.jump()
+    this.say(ZONE_TEXT[this.world.zone], 7)
+    if (this.interrupted) this.pause(true)
+  }
+  private noteWalk(walk: Walk | null) {
+    this.walk = walk
+    this.walkKept = writeWalk(walk)
+  }
   leave() {
     const from = this.world.ending
     if (from !== 'sea' && from !== 'camp') return
     startTrek(this.world, from)
+    this.noteWalk(noteWalk(this.world))
     this.people = this.met = false
     this.say(from === 'sea' ? 'A full belly, and the wrong way again.' : 'Warm feathers, and the wrong way again.', 5)
   }
   getUp() {
     const ways = this.world.routes.length
     getUp(this.world)
+    this.noteWalk(noteWalk(this.world))
     this.stage.jump()
     this.say(this.world.routes.length < ways ? 'Up again. The trail splits ahead of you once more.' : 'Up again. The same way.', 4)
   }
@@ -162,9 +188,9 @@ export class Game {
     this.tell()
   }
   pause(on: boolean) {
-    if (on && !this.playing) return
+    // Nobody walks on without a picture.
+    if (on ? !this.playing : this.interrupted) return
     this.paused = on
-    if (!on) this.interrupted = false
     this.letGo()
     this.sound.mute(on || this.journal.muted)
     this.tell()
@@ -199,10 +225,19 @@ export class Game {
     this.pause(true)
   }
   private lost = () => {
-    if (this.playing) {
-      this.interrupted = true
-      this.pause(true)
-    } else this.say('The graphics were interrupted. If the picture does not come back, reload the page.', 12)
+    this.interrupted = true
+    if (this.playing) this.pause(true)
+    else this.say('The graphics were interrupted. If the picture does not come back, reload the page.', 12)
+  }
+
+  private restored = () => {
+    this.interrupted = false
+    this.tell()
+  }
+  forget() {
+    this.journal = { found: [], bestKm: 0, muted: this.journal.muted }
+    this.kept = writeJournal(this.journal)
+    this.tell()
   }
 
   private letGo() {
@@ -312,8 +347,10 @@ export class Game {
       this.sound.play('daze')
       this.say('Something is off. Your feet want to go another way. Steer against them, or let them walk.', 8)
     } else if (h === 'turned') {
+      this.noteWalk(noteWalk(w))
       this.say(ZONE_TEXT.plain, 6)
     } else if (h === 'zone') {
+      this.noteWalk(noteWalk(w))
       this.say(ZONE_TEXT[w.zone], 7)
       if (w.zone === 'thin') this.honk()
     } else if (h === 'fork') {
@@ -368,7 +405,10 @@ export class Game {
     const over = w.ending === 'kind' || w.ending === 'cold'
     const km = over ? KM : w.ending === 'snow' ? kmWalked(w) : 0
     this.keep({ found: w.ending && w.ending !== 'snow' ? [w.ending] : [], bestKm: km })
-    if (w.ending === 'kind' || w.ending === 'cold') this.sound.play(w.ending)
+    if (w.ending === 'kind' || w.ending === 'cold') {
+      this.noteWalk(null)
+      this.sound.play(w.ending)
+    }
     this.tell()
   }
 
@@ -381,6 +421,7 @@ export class Game {
     window.removeEventListener('pagehide', this.keepWalk)
     window.removeEventListener(LEAVE, this.leaving)
     this.host.removeEventListener('webglcontextlost', this.lost, true)
+    this.host.removeEventListener('webglcontextrestored', this.restored, true)
     this.keepWalk()
     this.sound.dispose()
     this.stage.dispose()

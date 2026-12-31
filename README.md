@@ -61,6 +61,7 @@ A penguin stops halfway across the ice: back to fishing, or home to the camp? Ei
   - `track.ts`: zones, fish, ridges, cracks, the loose ice of the gorge, and the slope that breaks away (`BREAK`, `brokenTo`).
   - `plates.ts`: the thin ice. Every seed has one row of thick plates that leads across.
   - `souls.ts`: those who need help (six on every way, `via` marks who lives on only one), what it costs, and `honour`. Above 0 at the pass the ending is `kind`, otherwise `cold`.
+  - `walk.ts`: the walk as it was at the start of the last stretch, in `localStorage`, for "Go on with your walk". What does not fit the rules is ignored. A changed `track.ts` gives a kept walk another land; raise `v` when that matters.
   - `journal.ts`: endings found, furthest walk and sound, in `localStorage`.
 - `view/`: Three.js and sound, all generated in code. `sky.ts` has the light of the day by how far the walk has come, `mirror.ts` the reflecting lake and sea (one extra pass while they are in sight), `snowfield.ts` the land, `peaks.ts` the mountains beside the way, `floes.ts` the plates, `debris.ts` what flies when ice breaks. A computer that cannot keep up gets fewer pixels.
 - `ui/`: React. `game.ts` joins them.
@@ -68,4 +69,4 @@ A penguin stops halfway across the ice: back to fishing, or home to the camp? Ei
 
 ## Falldown
 
-The robo cart game is a finished page of its own in `public/falldown/`, outside the React app: no types, lint or tests here. Address: `falldown/index.html`. It is a copy of `src/index.html` and `src/game.js` from the Falldown project with one change, an "All games" link on the title and in the menu. After a new version there, copy both files again and put the link back. It loads Three.js and its fonts from the internet.
+The robo cart game is a finished page of its own in `public/falldown/`, outside the React app: no types, lint or tests here. Address: `falldown/index.html`. Do not edit it there: `npm run falldown` takes `src/index.html` and `src/game.js` from the Falldown project beside this one, adds the "All games" link and the full screen button, and corrects a shader that hid some leaves and the layout on phones. `src/falldown.test.ts` checks both. It loads Three.js and its fonts from the internet.

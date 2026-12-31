@@ -128,3 +128,21 @@ test('a fork that lies ahead again after getting up can be decided anew', () => 
   expect(choosePath(w, 'right')).toBe('ridge')
   expect(forkAt(w)).toBeNull()
 })
+
+test('whoever comes from far aside is led into the gorge and onto the ridge, not thrown there', () => {
+  for (const [routes, from, to] of [[['lake', 'gorge'], 518, 640], [['ridge'], 110, 200]] as const) {
+    for (const aside of [-60, -20, 20, 60]) {
+      const w = trekAt(from, { routes: [...routes], zone: 'plain', mark: 830 })
+      w.track.ridges = []
+      w.track.drops = []
+      w.e = lane(from, w.routes) + aside
+      while (w.n < to) {
+        const { e } = w
+        w.strength = 90
+        const seen = step(w, { turn: 0, slide: false }, 1 / 60)
+        expect(Math.abs(w.e - e)).toBeLessThan(0.5)
+        if (w.n < 197) expect(seen).not.toContain('edge')
+      }
+    }
+  }
+})

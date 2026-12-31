@@ -1,5 +1,5 @@
 import { alongWay, honour, SOULS, type Soul } from './souls'
-import { CREST, FLOOR, FORKS, lane, laneHeading, slopeAt, type Fork, type Route } from './land'
+import { CREST, FLOOR, FORKS, lane, laneHeading, slopeAt, smooth, type Fork, type Route } from './land'
 import { isBroken, isPlated, nameOf, plateAt, THIN, type Plates } from './plates'
 import { BREAK, BRIDGE, brokenTo, DROPS, KM, makeTrack, SIDE, TREK, zoneAt, type Track, type ZoneId } from './track'
 
@@ -261,7 +261,8 @@ function trek(w: World, input: Input, dt: number): Happening[] {
   }
   const from = w.n
   const middle = lane(w.n, w.routes)
-  w.e = Math.min(middle + SIDE, Math.max(middle - SIDE, w.e + (Math.sin(w.heading) * w.speed + (w.stun || w.busy ? 0 : w.gust)) * dt))
+  const most = room(w)
+  w.e = Math.min(middle + most, Math.max(middle - most, w.e + (Math.sin(w.heading) * w.speed + (w.stun || w.busy ? 0 : w.gust)) * dt))
   w.n += Math.cos(w.heading) * w.speed * dt
 
   thinIce(w, dt, out)
@@ -377,19 +378,22 @@ function slide(w: World, dt: number, out: Happening[]) {
   }
 }
 
+/** How far from the middle there is ground to walk on. The land leads into the gorge and onto the ridge bit by bit. */
+function room(w: World) {
+  if (w.routes.includes('gorge') && w.n > 520 && w.n < 694) return FLOOR + (SIDE - FLOOR) * (1 - smooth(520, 600, w.n))
+  if (w.routes.includes('ridge') && w.n > 112 && w.n < 196) return CREST - 0.4 + (SIDE - CREST + 0.4) * (1 - smooth(112, 190, w.n))
+  return SIDE
+}
+
 /** The two other ways: an edge that gives way, and ice that falls. */
 function narrow(w: World, dt: number, out: Happening[]) {
   if (w.routes.includes('ridge') && w.n > 196 && w.n < 392 && Math.abs(w.e - lane(w.n, w.routes)) > CREST) {
     const n = w.n - 5
     Object.assign(w, { n, e: lane(n, w.routes), heading: laneHeading(n, w.routes), speed: 0, sliding: false, stun: 1.3 })
-    w.strength -= 9
+    w.strength -= 16
     out.push('edge')
   }
   if (!w.routes.includes('gorge') || w.n < 590 || w.n > 716) return
-  if (w.n > 604 && w.n < 694) {
-    const middle = lane(w.n, w.routes)
-    w.e = Math.min(middle + FLOOR, Math.max(middle - FLOOR, w.e))
-  }
   w.track.drops.forEach((d, i) => {
     const age = w.drops.get(i)
     if (age === undefined) {

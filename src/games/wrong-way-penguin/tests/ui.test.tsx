@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi, type MockInstance } from 'vitest'
 import { App } from '../../../App'
 import { LEAVE } from '../../../leave'
 import { Game } from '../game'
+import { lane } from '../rules/land'
 import { alongWay } from '../rules/souls'
 import { startTrek } from '../rules/world'
 import WrongWayPenguin from '../ui/WrongWayPenguin'
@@ -238,7 +239,12 @@ test('lost graphics stop the walk and say so', () => {
   act(() => void host.dispatchEvent(new Event('webglcontextlost')))
   expect(screen.getByText(/graphics were interrupted/i)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Walk on' }))
-  expect(game.interrupted).toBe(false)
+  fireEvent.keyDown(window, { code: 'KeyP' })
+  expect(game.paused).toBe(true)
+  expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()
+  act(() => void host.dispatchEvent(new Event('webglcontextrestored')))
+  fireEvent.click(screen.getByRole('button', { name: 'Walk on' }))
+  expect(game.paused).toBe(false)
 })
 
 test('an ending found in another tab is not lost, and a browser that keeps nothing says so', () => {
@@ -253,6 +259,46 @@ test('an ending found in another tab is not lost, and a browser that keeps nothi
   pass(0.2)
   expect(screen.getByText(/does not keep them/)).toBeTruthy()
   expect(screen.getByText(/takes you back to the start, with 75 strength/)).toBeTruthy()
+})
+
+test('a walk goes on after the page was closed, and is gone once it arrived', () => {
+  const first = render(<WrongWayPenguin />)
+  expect(screen.queryByRole('button', { name: /go on with your walk/i })).toBeNull()
+  first.unmount()
+  meet(1)
+  fireEvent.keyDown(window, { code: 'KeyE' })
+  act(() => void Object.assign(game.world, { routes: ['lake'], n: 179.9, e: lane(179.9, ['lake']), busy: 0, speed: 3, strength: 64 }))
+  pass(0.3)
+  expect(game.world.zone).toBe('ice')
+  fireEvent.keyDown(window, { code: 'KeyP' })
+  expect(screen.getByText(/go on later from the start of this stretch, at kilometre 14/)).toBeTruthy()
+  expect(screen.getByText(/So far you helped 1/)).toBeTruthy()
+  cleanup()
+
+  const resumed = vi.spyOn(Game.prototype, 'resume')
+  render(<WrongWayPenguin />)
+  fireEvent.click(screen.getByRole('button', { name: /go on with your walk/i }))
+  game = resumed.mock.contexts[0] as Game
+  expect(game.world).toMatchObject({ phase: 'trek', n: 180, zone: 'ice', routes: ['lake'] })
+  expect(Math.round(game.world.strength)).toBe(64)
+  expect(game.world.track.souls[1]!.state).toBe('helped')
+  act(() => void Object.assign(game.world, { routes: ['lake', 'slope'], n: 899.95, e: 0, speed: 3 }))
+  pass(0.3)
+  fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to the choice' }))
+  expect(screen.queryByRole('button', { name: /go on with your walk/i })).toBeNull()
+})
+
+test('what was found can be forgotten, after one more question', () => {
+  localStorage.setItem('wrong-way-penguin', JSON.stringify({ found: ['sea'], bestKm: 50, muted: true }))
+  open()
+  fireEvent.click(screen.getByRole('button', { name: 'Forget them' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Keep them' }))
+  expect(kept().found).toEqual(['sea'])
+  fireEvent.click(screen.getByRole('button', { name: 'Forget them' }))
+  fireEvent.click(screen.getByRole('button', { name: /yes, forget/i }))
+  expect(kept()).toEqual({ found: [], bestKm: 0, muted: true })
+  expect(screen.queryByText(/Endings found/)).toBeNull()
 })
 
 test('the last card does not claim more than was done', () => {

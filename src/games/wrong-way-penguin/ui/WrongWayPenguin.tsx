@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { CARD, Game } from '../game'
 import { ENDINGS } from '../rules/journal'
 import { FORKS, type Route } from '../rules/land'
-import { alongWay, SOULS } from '../rules/souls'
+import { alongWay, SOULS, type SoulState } from '../rules/souls'
 import { KM, TREK } from '../rules/track'
 import { canAct, forkAt, FULL, gain, kmWalked, price, RESTED, STAMPS, type Ending } from '../rules/world'
 import './penguin.css'
@@ -115,17 +115,29 @@ function Hud({ game }: { game: Game }) {
       {game.paused && (
         <Card title="Paused">
           {game.interrupted && <p className="mt-2">The graphics were interrupted. The picture should come back by itself. If it does not, reload the page.</p>}
-          <p className="wp-key mt-2 text-[var(--wp-soft)]">Steer with the left and right arrows or A and D. Hold Space to slide on your belly. H lets Bugle blow his horn, which shows hollow ice and brings down loose ice. When somebody needs help, E helps and Q takes. {document.fullscreenEnabled && 'F fills the screen.'}</p>
-          <p className="wp-touch mt-2 text-[var(--wp-soft)]">Steer with the two arrows. Hold Slide to slide on your belly. Honk lets Bugle blow his horn, which shows hollow ice and brings down loose ice.</p>
-          <p className="mt-2 text-[var(--wp-soft)]">Fish give you strength. How you treat those you meet will be remembered. A walk is not saved: leaving ends it here.</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" className="wp-button wp-main" onClick={() => game.pause(false)}>
+          {/* Above the reading, or a phone on its side would hide them. */}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className="wp-button wp-main" disabled={game.interrupted} onClick={() => game.pause(false)}>
               Walk on
             </button>
-            <button type="button" className="wp-button" onClick={() => game.again()}>
+            {game.interrupted && (
+              <button type="button" className="wp-button" onClick={() => window.location.reload()}>
+                Reload the page
+              </button>
+            )}
+            <button type="button" className="wp-button" disabled={game.interrupted} onClick={() => game.again()}>
               Back to the choice
             </button>
           </div>
+          <p className="wp-key mt-4 text-[var(--wp-soft)]">Steer with the left and right arrows or A and D. Hold Space to slide on your belly. H lets Bugle blow his horn, which shows hollow ice and brings down loose ice. When somebody needs help, E helps and Q takes. {document.fullscreenEnabled && 'F fills the screen.'}</p>
+          <p className="wp-touch mt-2 text-[var(--wp-soft)]">Steer with the two arrows. Hold Slide to slide on your belly. Honk lets Bugle blow his horn, which shows hollow ice and brings down loose ice.</p>
+          <p className="mt-2 text-[var(--wp-soft)]">Fish give you strength. How you treat those you meet will be remembered.</p>
+          {w.phase === 'trek' && (
+            <p className="mt-2 text-[var(--wp-soft)]">
+              {game.walkKept ? `You can leave and go on later from the start of this stretch, at kilometre ${markKm(w)}.` : 'This browser does not keep the walk. Leaving ends it here.'}
+              <Met game={game} />
+            </p>
+          )}
         </Card>
       )}
       {(w.ending === 'kind' || w.ending === 'cold') && w.since < CARD && <LastScene game={game} kind={w.ending === 'kind'} />}
@@ -138,6 +150,16 @@ function Hud({ game }: { game: Game }) {
 function Caption({ text }: { text: string }) {
   const [before, after] = text.split(' (H)')
   return after === undefined ? text : <>{before}<span className="wp-key"> (H)</span>{after}</>
+}
+
+const markKm = (w: { mark: number }) => Math.floor((w.mark / TREK) * KM)
+
+/** What will be remembered so far. */
+function Met({ game }: { game: Game }) {
+  const met = alongWay(game.world.track.souls, game.world.routes)
+  const many = (state: SoulState) => met.filter((s) => s.state === state).length
+  const parts = [[many('helped'), 'helped'], [many('passed'), 'walked past'], [many('robbed'), 'took from']].filter(([n]) => n)
+  return parts.length ? <span className="mt-2 block">So far you {parts.map(([n, did]) => `${did} ${n}`).join(', ')}.</span> : null
 }
 
 function Meters({ game }: { game: Game }) {
@@ -184,9 +206,9 @@ function Crossroads({ game }: { game: Game }) {
         {(['left', 'right'] as const).map((side) => (
           <button key={side} type="button" className="wp-button wp-main flex flex-col px-4 py-3 text-center text-lg" onClick={() => game.choosePath(side)}>
             <span className="mx-auto">
-              {side === 'left' && <span aria-hidden>← </span>}
+              {side === 'left' && <span aria-hidden>{'←\u00a0'}</span>}
               {WAYS[fork[side]].name}
-              {side === 'right' && <span aria-hidden> →</span>}
+              {side === 'right' && <span aria-hidden>{'\u00a0→'}</span>}
             </span>
             <span className="mt-1 block text-sm font-normal text-balance">{WAYS[fork[side]].text}</span>
           </button>
@@ -264,19 +286,26 @@ const DID = { helped: 'You stopped', passed: 'You walked past', waiting: 'You wa
 
 function Choice({ game }: { game: Game }) {
   const { found, bestKm } = game.journal
+  const { walk } = game
   return (
     <>
       <div className="wp-panel mx-auto mt-4 max-w-lg px-6 py-4 text-center">
         <h1 className="text-3xl font-semibold text-balance">Wrong Way, Penguin</h1>
-        <p className="mt-2 text-[var(--wp-soft)]">Halfway across the ice you stop. The others walk on. Where do you go?</p>
+        <p className="wp-roomy mt-2 text-balance text-[var(--wp-soft)]">Halfway across the ice you stop. The others walk on. Where do you go?</p>
       </div>
-      <div className="mx-auto mt-auto grid w-full max-w-4xl grid-cols-2 items-end gap-3 sm:gap-40">
+      <div className={`mx-auto mt-auto grid w-full max-w-4xl grid-cols-2 items-end gap-3 ${walk ? 'sm:grid-cols-3 sm:gap-6' : 'sm:gap-40'}`}>
         <button type="button" className="wp-button wp-main pointer-events-auto py-4 text-lg" onClick={() => game.choose('sea')}>
-          <span aria-hidden>← </span>Go back fishing
+          <span aria-hidden>{'←\u00a0'}</span>Go back fishing
           <span className="block text-sm font-normal">To the open water</span>
         </button>
+        {walk && (
+          <button type="button" className="wp-button pointer-events-auto order-first col-span-2 py-4 text-lg sm:order-none sm:col-span-1" onClick={() => game.resume()}>
+            Go on with your walk
+            <span className="block text-sm font-normal">From kilometre {markKm(walk)}. A new walk replaces it</span>
+          </button>
+        )}
         <button type="button" className="wp-button wp-main pointer-events-auto py-4 text-lg" onClick={() => game.choose('camp')}>
-          Go to the camp<span aria-hidden> →</span>
+          Go to the camp<span aria-hidden>{'\u00a0→'}</span>
           <span className="block text-sm font-normal">Home to the colony</span>
         </button>
       </div>
@@ -285,8 +314,22 @@ function Choice({ game }: { game: Game }) {
           Endings found: {found.length} of {ENDINGS.length}
           {found.length > 0 && ` (${found.map((e) => END[e].title).join(', ')})`}
           {bestKm >= 1 && `. Furthest walk: ${Math.floor(bestKm)} km`}
+          <Forget game={game} />
         </p>
       )}
+    </>
+  )
+}
+
+/** Asks once, because it cannot be undone. */
+function Forget({ game }: { game: Game }) {
+  const [sure, setSure] = useState(false)
+  const small = 'pointer-events-auto ml-2 cursor-pointer px-1 py-1 underline'
+  if (!sure) return <button type="button" className={small} onClick={() => setSure(true)}>Forget them</button>
+  return (
+    <>
+      <button type="button" className={small} onClick={() => game.forget()}>Yes, forget for good</button>
+      <button type="button" className={small} onClick={() => setSure(false)}>Keep them</button>
     </>
   )
 }
@@ -344,7 +387,7 @@ function endText(game: Game, ending: Ending) {
   if (ending === 'cold' && helped) return 'It went seventy kilometres the wrong way. It did stop now and then, but not often enough. By morning the snow had closed over it.'
   if (ending !== 'snow') return END[ending].text
   const km = Math.floor(kmWalked(w))
-  const from = Math.floor((w.mark / TREK) * KM)
+  const from = markKm(w)
   const anew = w.routes.some((_, i) => FORKS[i]!.n > w.mark)
   return `${km} km behind you, ${KM - km} to go. The mountains have not moved. Getting up takes you back to ${from ? `kilometre ${from}` : 'the start'}, with ${RESTED} strength${anew ? ' and another choice of ways' : ''}.`
 }
@@ -369,7 +412,7 @@ function End({ game, ending }: { game: Game; ending: Ending }) {
         Endings found: {game.journal.found.length} of {ENDINGS.length}
         {!game.kept && '. This browser does not keep them, so they are gone when you close the page.'}
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="wp-foot mt-4 flex flex-wrap gap-2">
         {ending === 'snow' && (
           <button type="button" className="wp-button wp-main" onClick={() => game.getUp()}>
             Get up again

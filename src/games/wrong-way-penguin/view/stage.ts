@@ -554,8 +554,8 @@ export class Stage {
     const old = p.clone()
     // Beside the penguin; when nobody was helped he turns back at the end.
     // In the last scene there is a place for him at the end of the row.
-    const e = w.ending === 'kind' && w.since > REST ? w.e - (this.camera.aspect < 1 ? 1 : 6.8) : w.e - Math.cos(w.heading) * (w.sliding ? 2.2 : 1.7)
-    const n = w.n + Math.sin(w.heading) * 1.7 + (w.near ? -1.6 : w.ending === 'kind' && this.camera.aspect < 1 ? 1.9 : 0.5)
+    const e = w.ending === 'kind' && w.since > REST ? w.e + (this.camera.aspect < 1 ? 3.9 : -6.8) : w.e - Math.cos(w.heading) * (w.sliding ? 2.2 : 1.7)
+    const n = w.n + Math.sin(w.heading) * 1.7 + (w.near ? -1.6 : 0.5)
     if (gone > 5) p.z += dt * 2.6
     else if (this.cut) p.set(e, 0, -n)
     else {

@@ -59,6 +59,22 @@
     max-width: 20rem;
   }
 }
+/* A small phone on its side has room for the answers, not for the story. */
+@media (max-height: 24rem) {
+  .wp-roomy {
+    display: none;
+  }
+}
+/* There the list of a long walk scrolls, and what comes next stays in sight. */
+@media (max-height: 30rem) {
+  .wp-foot {
+    position: sticky;
+    bottom: -1.5rem;
+    margin: 0.5rem -1.5rem -1.5rem;
+    padding: 0.6rem 1.5rem;
+    background: var(--wp-deep);
+  }
+}
 @media (max-width: 26rem) {
   .wp header .wp-button:not(.wp-square) {
     padding-inline: 0.7rem;
