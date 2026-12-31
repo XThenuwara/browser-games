@@ -1,6 +1,6 @@
 // Takes the newest Falldown into this site:  npm run falldown [-- folder of the Falldown project]
-// Added are the way back to the list of games and a full screen button. Put right are one graphics error and the layout on phones.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// Added are the way back to the list of games and a full screen button. One graphics error is put right, and falldown-phone.js and .css make it playable by touch.
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const from = `${process.argv[2] ?? '../falldown'}/src`
 const to = new URL('../public/falldown/', import.meta.url)
@@ -18,10 +18,6 @@ const STYLE = `.games{pointer-events:auto;display:inline-flex;align-items:center
 body.play #title .games,body.play #title [data-fs]{display:none}
 #body .games{min-height:44px;font-size:20px;background:#1d2a33}
 html:not(.fs) [data-fs]{display:none}
-/* On an upright phone speed and height lay under the buttons, and the hint on the task. */
-@media(pointer:coarse) and (max-width:560px){.num{top:66px}#dl{white-space:nowrap;max-width:none}#bat{top:130px}#forms{top:166px!important}#track{top:218px}#hint{top:auto;bottom:206px}#feed{bottom:270px}#card{top:326px}}
-/* On a phone on its side the hint lay on Cruise, and the battery on the height. */
-@media(pointer:coarse) and (min-width:561px) and (max-height:500px){#dl{white-space:nowrap;max-width:none}#bat{top:78px}#forms{top:68px!important;left:auto;right:16px;transform:none}#track{top:115px}#card{top:212px}#hint{top:122px;left:calc(50% + 40px);max-width:calc(100vw - 390px)}}
 `
 // An iPhone cannot fill the screen, so the button stays away there.
 const SCRIPT = `<script>
@@ -35,9 +31,13 @@ if (document.fullscreenEnabled) {
 
 let page = readFileSync(`${from}/index.html`, 'utf8')
 page = add(page, '<button id="again" hidden>Start over</button>', `<button data-fs="1">Full screen</button>${GAMES}`)
-page = add(page, '</style>', STYLE, true)
+page = add(page, '</style>', STYLE + readFileSync(new URL('falldown-phone.css', import.meta.url), 'utf8'), true)
 page = add(page, '<script type="module" src="game.js"></script>', SCRIPT, true)
+page = add(page, '<script type="module" src="game.js"></script>', '\n<script type="module" src="phone.js"></script>')
 let game = add(readFileSync(`${from}/game.js`, 'utf8'), '<button data-home="1">Tow home</button>', `<button data-fs="1">\${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}</button>${GAMES}`)
+
+// What the buttons on a phone need.
+game = add(game, 'window.__fd = {', ' press, lk, inv, has,')
 
 // Leaf cards that stand alone have no instanceMatrix. Their shader failed, and they were never drawn.
 // Once Falldown does this itself, nothing is found here and nothing happens.
@@ -46,3 +46,4 @@ game = game.replace(/(\\n)(transformed\.xz\+=vec2\(\.05,\.03\)[^']*instanceMatri
 mkdirSync(to, { recursive: true })
 writeFileSync(new URL('index.html', to), page)
 writeFileSync(new URL('game.js', to), game)
+copyFileSync(new URL('falldown-phone.js', import.meta.url), new URL('phone.js', to))
