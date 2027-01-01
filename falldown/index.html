@@ -140,9 +140,20 @@ body.fin #offer{display:none}
 #signs button.on{opacity:.95;pointer-events:auto}#signs button:hover{background:#0b1c2b}
 #signs b,#signs span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font:600 16px/1 "Barlow Condensed",sans-serif;text-shadow:0 1px 2px #061420,0 0 6px #061420c0}#signs span{top:34px}#signs b{bottom:34px;transition:opacity .35s}#signs button:not(.named) b{opacity:0}
 body.fin #signs{display:none}
+.specs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px 18px;margin:4px 0 16px}
+.specs div{min-width:0}
+.specs span{display:block;font:600 16px/1.2 "Barlow Condensed",sans-serif;color:#1d2a33}
+.specs b{font:700 26px/1.15 "Barlow Condensed",sans-serif}
+.specs i{font-style:normal;font-size:15px;font-weight:600;margin-left:4px}
+.specs u{display:block;height:6px;margin:3px 0 4px;border-radius:3px;background:#1d2a3326;overflow:hidden;text-decoration:none}
+.specs s{display:block;height:100%;border-radius:3px;background:#1f8f8c;text-decoration:none}
+.specs small{display:block;font-size:13px;line-height:1.3}
+@media(max-width:700px){.specs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.specs small{display:none}.specs span{font-size:14px}.specs b{font-size:21px}.specs i{font-size:12px;margin-left:3px}}
+/* The weapon sits above the battery line, which grew longer than the space beside it. */
+#gun{bottom:112px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"><link rel="modulepreload" href="game.js"><link rel="modulepreload" href="goals.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"><link rel="modulepreload" href="game.js"><link rel="modulepreload" href="goals.js"><link rel="modulepreload" href="cart.js">
 </head>
 <body>
 <canvas id="c" tabindex="-1" aria-label="Falldown game view"></canvas>
